@@ -1,7 +1,6 @@
 {
   "global": {
     "projects_root": "./projects",
-    "projects_repo": "",
     "base": "org.deepin.base/25.2.2",
     "runtime": "org.deepin.runtime.dtk/25.2.2",
     "output_dir": "./output/${tag}",
