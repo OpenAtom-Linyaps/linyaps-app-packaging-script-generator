@@ -141,9 +141,9 @@ Agent 会自动扫描目录下所有 `.deb` 文件。
 CSV 格式：
 
 ```csv
-package_name,deb_path,architecture,base,runtime,push
-com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base,org.deepin.runtime,true
-com.example.app,/path/to/example.deb,arm64,org.deepin.base,org.deepin.runtime,false
+package_name,deb_path,architecture,base,runtime
+com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base,org.deepin.runtime
+com.example.app,/path/to/example.deb,arm64,org.deepin.base,org.deepin.runtime
 ```
 
 | 字段 | 必填 | 说明 |
@@ -153,7 +153,6 @@ com.example.app,/path/to/example.deb,arm64,org.deepin.base,org.deepin.runtime,fa
 | architecture | 是 | 目标架构（x86_64/arm64） |
 | base | 否 | 基础环境 |
 | runtime | 否 | 运行时环境 |
-| push | 否 | 是否推送到仓库 |
 
 ## 工作流程
 

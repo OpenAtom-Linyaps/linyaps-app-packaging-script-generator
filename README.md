@@ -27,6 +27,7 @@ common-data-verify/
 ├── validate_linglong_yaml.py             # YAML格式验证
 └── demos/
 │   └── compat_checker.py                 # 兼容性检测
+├── for-multica/                          # Multica 平台整合
 │   ├── agent-config.json                 # 獨立全局配置
 │   └── agent.md                          # Agent 定義（含執行期合約）
 └── docs/
@@ -89,8 +90,8 @@ common-data-verify/
 ## CSV配置格式
 
 ```csv
-package_name,deb_path,architecture,base,runtime,push
-com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0,true
+package_name,deb_path,architecture,base,runtime
+com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0
 ```
 
 | 列名 | 说明 | 示例 |
@@ -100,16 +101,15 @@ com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base/23.1.0,org.deepin
 | architecture | 目标架构 | x86_64 或 aarch64 |
 | base | 基础运行时 | org.deepin.base/23.1.0 |
 | runtime | 应用运行时 | org.deepin.runtime.dtk/23.1.0 |
-| push | 是否自动推送 | true 或 false |
 
 ### 多架构支持
 
 同一包名可指定多行：
 
 ```csv
-package_name,deb_path,architecture,base,runtime,push
-com.visualstudio.code,/path/to/code_amd64.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0,true
-com.visualstudio.code,/path/to/code_arm64.deb,aarch64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0,true
+package_name,deb_path,architecture,base,runtime
+com.visualstudio.code,/path/to/code_amd64.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0
+com.visualstudio.code,/path/to/code_arm64.deb,aarch64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0
 ```
 
 ## AppImage转换

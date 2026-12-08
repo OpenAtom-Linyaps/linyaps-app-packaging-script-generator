@@ -11,7 +11,7 @@
 #=============================================================================
 
 srcType="tar"
-templateVer="2026.10.26.1"
+templateVer="2026.12.8.1"
 
 set -x
 
@@ -35,17 +35,11 @@ nested_script=""
 
 # Options
 auto_clean="false"
-auto_push="${push}"
 ## 额外构建参数，原样追加到 ll-builder build（默认含 --skip-output-check）
 build_extra_args="--skip-output-check"
 
 # 为 true 时跳过特殊路径文件名标准化（保留原始文件名，disable fallback）
 skip_special_paths="false"
-
-repo_name="nightly"
-repo_url="https://repo-dev.example.org"
-push_account_user=""
-push_account_passwd=""
 
 # 對字符串做雙引號內的 shell 轉義，保證即使路徑包含中文/特殊字符
 # （如 \、"、`、$）也能被 bash 安全加載
@@ -1005,34 +999,11 @@ WRAPPER_EOF
 	fi
 }
 
-push_dev() {
-	## Check data
-	export LINGLONG_USERNAME="${LINGLONG_USERNAME:-$push_account_user}"
-	export LINGLONG_PASSWORD="${LINGLONG_PASSWORD:-$push_account_passwd}"
-	for data in repo_name repo_url LINGLONG_USERNAME LINGLONG_PASSWORD; do
-		if [ -z "${!data}" ]; then
-			echo "Error: Required '$data' is missing"
-			exit 1
-		fi
-	done
-	## Push
-	cd "${build_tmp_dir}"
-	ll-builder push --repo-name ${repo_name} --repo-url ${repo_url}
-}
-
 main() {
 	init_global_data "$@"
 	data_regroup_check
 	build_dir_init
 	build_pak
-
-	## Auto push
-	if [[ -n "${auto_push}" && ("${auto_push}" =~ ^[Tt][Rr][Uu][Ee]$ ||
-		"${auto_push}" =~ ^[Tt]$) ]]; then
-		push_dev
-	else
-		echo "Skip auto push due to empty or false value of auto_push"
-	fi
 
 	## Clean up
 	if [ -z "${auto_clean}" ] || [ "${auto_clean}" = "TRUE" ] || [ "${auto_clean}" = "true" ]; then

@@ -372,7 +372,6 @@ fi
 | 構建時 | pak_linyaps.sh | 非標準目錄 .so 軟鏈修復（handle_special_paths.sh --phase=libfix，含 SONAME 補全） |
 | 構建時 | pak_linyaps.sh | **ll-builder build** — 實際構建玲瓏包 |
 | 構建時 | pak_linyaps.sh | **ll-builder export** — 導出 .layer 文件到 output_dir |
-| 構建時 | pak_linyaps.sh | 可選 ll-builder push（auto_push=true 時） |
 
 ---
 
@@ -409,7 +408,6 @@ main()
   │   ├─ ll-builder build ${build_extra_args}   # 默認 --skip-output-check，可用 --build_extra_args 覆寫
   │   ├─ ll-builder export --no-develop --layer
   │   └─ 移動 *.layer 到 output_dir
-  ├─ push_dev() [可選]         # ll-builder push 到倉庫
   └─ 清理 build_tmp_dir
 ```
 
@@ -516,7 +514,7 @@ exec "${script_dir}/${wrapper}" "$@"
 
 ### 外部工具
 - `jq`：JSON 解析工具（`parse_build_config.sh` 依賴）
-- `ll-builder`：玲瓏構建工具（build + export + push）
+- `ll-builder`：玲瓏構建工具（build + export）
 - `desktop-file-validate`：desktop 文件驗證工具
 - `envsubst`：環境變量替換工具（生成 linglong.yaml）
 

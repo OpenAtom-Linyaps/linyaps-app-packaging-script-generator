@@ -205,7 +205,7 @@ fi
 
 ### 4. CSV 配置填充
 
-从 CSV 读取配置并填充模板（`package_name`、`deb_path`、`architecture`、`base`、`runtime`、`push`），CSV 值优先于自动检测值。
+从 CSV 读取配置并填充模板（`package_name`、`deb_path`、`architecture`、`base`、`runtime`），CSV 值优先于自动检测值。
 
 ## 模板变量说明
 
@@ -217,7 +217,6 @@ fi
 | `${ll_architecture}` | 架构映射 | x86_64/aarch64 |
 | `${ll_version}` | 版本转换 | 玲珑格式版本 (x.x.x.x)，由 `convert_version_to_linglong()` 归一化 |
 | `${base}` / `${runtime}` | — | 已废弃，模板用空占位符，由 build_pak() 通过 sed 延迟注入 |
-| `${push}` | CSV配置 | 是否自动推送 |
 | `${command}` | desktop Exec | 启动命令（⚠️ 占位符，由 wrapper 机制动态设置） |
 | `${depends}` | deb Depends | 运行时依赖（需通过 apt-cache show 核验） |
 | `${binary_name}` | CSV配置 | 二进制文件名（如 `utools`），用于创建 wrapper 脚本 |
