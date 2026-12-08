@@ -77,7 +77,7 @@ bash scripts/download_missing_deps.sh <target_dir> # 指定目标目录
 ./scripts/download_missing_deps.sh [<binary_dir>]
 ```
 
-`source` 加载 `missing_deps_urls.conf` → `wget` 下载到 `DEB_CACHE` → `dpkg-deb` 解压 → `IMPORTANT_DIRS` 白名单复制到 `binary_dir`（`usr` 平铺）。静态脚本，初始化时由 `deb.project-gen` 复制，不依赖 fetch 是否执行。详见 [pak_linyaps.sh 集成细节](reference/pak_linyaps_integration.md) 行为细节表。
+`source` 加载 `missing_deps_urls.conf` → `wget` 下载到 `DEB_CACHE` → `dpkg-deb` 解压 → `IMPORTANT_DIRS` 白名单复制到 `binary_dir`（`usr` 平铺）。静态脚本，初始化时由 `bin2linyaps.binary.transfer` 复制，不依赖 fetch 是否执行。详见 [pak_linyaps.sh 集成细节](reference/pak_linyaps_integration.md) 行为细节表。
 
 ## 工作流程
 

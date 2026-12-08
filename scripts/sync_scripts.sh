@@ -1,14 +1,14 @@
 #!/bin/bash
 # 同步各 skill 的共享可部署脚本
 #
-# 规范源: skills/bin2linyaps.deb.project-gen/scripts/
-#   包含全部可部署脚本（handle_special_paths/dedup_desktop_files/
-#   validate_bin_nesting/analyze_entry_script/download_missing_deps）
+# 规范源: skills/bin2linyaps.binary.transfer/scripts/
+#   合并后由单一 skill 承载 deb / tar / AppImage 三类型全部脚本
 #
 # 同步目标:
-#   - skills/bin2linyaps.appimage.transfer/scripts/   (全部共享脚本)
-#   - skills/bin2linyaps.tar.transfer/scripts/        (全部共享脚本)
 #   - skills/bin2linyaps.external-missing-deps-fetch/scripts/ (仅 download_missing_deps.sh)
+#
+# 三类型共用脚本（handle_special_paths / dedup_desktop_files / validate_bin_nesting /
+# analyze_entry_script / download_missing_deps / disable_desktop_path_key）不再多副本维护。
 #
 # skill 特有脚本（extract_appimage.sh、resolve_exec_command.sh、
 # parse_appimage_metadata.sh、parse_build_config.sh、scan_executables.sh 等）不参与同步。
@@ -21,7 +21,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-CANONICAL="${REPO_ROOT}/skills/bin2linyaps.deb.project-gen/scripts"
+CANONICAL="${REPO_ROOT}/skills/bin2linyaps.binary.transfer/scripts"
 
 # 共享脚本集合（规范源中需同步到其他 skill 的脚本）
 SHARED_SCRIPTS=(
@@ -36,8 +36,6 @@ SHARED_SCRIPTS=(
 # 目标列表：每个目标用 "目录|同步的脚本列表(逗号分隔)"
 # all 表示全部 SHARED_SCRIPTS
 TARGETS=(
-    "${REPO_ROOT}/skills/bin2linyaps.appimage.transfer/scripts|all"
-    "${REPO_ROOT}/skills/bin2linyaps.tar.transfer/scripts|all"
     "${REPO_ROOT}/skills/bin2linyaps.external-missing-deps-fetch/scripts|download_missing_deps.sh"
 )
 

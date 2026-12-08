@@ -133,7 +133,7 @@ LLM 生成 `pak_linyaps.sh` 时，经常将 `base_id`、`runtime_id` 等变量�
 
 ```bash
 # 检测 pak_linyaps.sh 中的 base/runtime 配置问题
-"skills/bin2linyaps.deb.project-gen/scripts/validate_pak_script.sh" "${project_dir}"
+"skills/bin2linyaps.binary.transfer/scripts/validate_pak_script.sh" "${project_dir}"
 ```
 
 使用 `validate_linglong_yaml.py` 检测 YAML 中的 base/runtime 格式问题：
@@ -158,7 +158,7 @@ LLM 生成 `pak_linyaps.sh` 时，经常将 `base_id`、`runtime_id` 等变量�
 
 ```bash
 # 自动修复 pak_linyaps.sh 中的变量定义问题
-"skills/bin2linyaps.deb.project-gen/scripts/validate_pak_script.sh" "${project_dir}" --fix
+"skills/bin2linyaps.binary.transfer/scripts/validate_pak_script.sh" "${project_dir}" --fix
 ```
 
 **修复内容：**
@@ -187,7 +187,7 @@ sed -i 's|^runtime:.*|runtime: org.deepin.runtime.dtk/25.2.2|' "${project_dir}/t
 
 ```bash
 # 重新验证脚本
-"skills/bin2linyaps.deb.project-gen/scripts/validate_pak_script.sh" "${project_dir}"
+"skills/bin2linyaps.binary.transfer/scripts/validate_pak_script.sh" "${project_dir}"
 
 # 重新验证 YAML
 "skills/bin2linyaps.compat-testing/scripts/validate_linglong_yaml.py" \
@@ -421,7 +421,7 @@ def fix_project(project_dir: str, validation_report: dict) -> dict:
     # 0. 修复 base/runtime 配置（优先级最高）
     # 检测 pak_linyaps.sh 中的变量自引用和空值问题
     import subprocess
-    validate_script = "skills/bin2linyaps.deb.project-gen/scripts/validate_pak_script.sh"
+    validate_script = "skills/bin2linyaps.binary.transfer/scripts/validate_pak_script.sh"
     if os.path.exists(validate_script):
         result = subprocess.run(
             [validate_script, project_dir, "--fix"],

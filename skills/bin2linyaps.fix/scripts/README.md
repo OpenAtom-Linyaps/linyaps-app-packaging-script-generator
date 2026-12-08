@@ -160,9 +160,9 @@
 
 ---
 
-## 与 bin2linyaps.deb.project-gen 的集成
+## 与 bin2linyaps.binary.transfer 的集成
 
-这些脚本用于强化 `bin2linyaps.deb.project-gen` skill 的流程，确保：
+这些脚本用于强化 `bin2linyaps.binary.transfer` skill 的流程，确保：
 
 1. **工程目录命名正确**：`CI_ll_<package_id>`
 2. **deb 文件存储路径正确**：`<package_id>/xxx.deb`
@@ -171,7 +171,7 @@
 ### 在 SKILL 中调用
 
 ```bash
-# 在 bin2linyaps.deb.project-gen 的 SKILL.md 中添加验证步骤
+# 在 bin2linyaps.binary.transfer 的 SKILL.md 中添加验证步骤
 # 1. 准备工程目录后，验证 package_id
 "skills/bin2linyaps.fix/scripts/validate_package_id.sh" "${project_dir}"
 

@@ -14,7 +14,7 @@ user-invocable: false
 
 ## 触发场景
 
-- `bin2linyaps.deb.project-gen` 生成工程后验证
+- `bin2linyaps.binary.transfer` 生成工程后验证
 - `bin2linyaps.fix` 修复后验证
 - 批量处理前的项目预检
 - CI/CD 流水线中的自动化验证
@@ -141,7 +141,7 @@ fi
 ## 与其他 Skill 的关系
 
 ```
-bin2linyaps.deb.project-gen (生成工程)
+bin2linyaps.binary.transfer (生成工程)
         ↓
 bin2linyaps.validate-structure (验证结构)
         ↓ (失败)

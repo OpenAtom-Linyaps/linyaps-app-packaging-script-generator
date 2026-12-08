@@ -219,10 +219,10 @@ ll_arch = map_architecture("arm64")  # 返回 "aarch64"
 
 ## 后续步骤
 
-deb 包分析完成后，应调用 `bin2linyaps.deb.project-gen` skill 生成玲珑打包工程：
+deb 包分析完成后，应调用 `bin2linyaps.binary.transfer` skill 生成玲珑打包工程：
 
 ```
-参考: skills/bin2linyaps.deb.project-gen/SKILL.md
+参考: skills/bin2linyaps.binary.transfer/SKILL.md
 ```
 
-**重要：** 生成 `pak_linyaps.sh` 时，务必遵循 `bin2linyaps.deb.project-gen` skill 中的"常见错误警告"章节，避免模板路径和变量遗漏问题。
+**重要：** 生成 `pak_linyaps.sh` 时，务必遵循 `bin2linyaps.binary.transfer` skill 中的"常见错误警告"章节，避免模板路径和变量遗漏问题。

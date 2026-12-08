@@ -1,0 +1,33 @@
+version: "${ll_version}"
+
+package:
+  id: ${ll_id}
+  name: "${app_name}"
+  version: ${ll_version}
+  kind: app
+  architecture: ${ll_architecture}
+  description: |
+    ${description}
+
+base: ""
+runtime: ""
+
+buildext:
+  apt:
+    depends: []
+
+command: ""
+
+build: |
+  ## Extract res
+  # binary/ 的内容直接对应 $prefix/ (files/)
+  shopt -s dotglob
+  cp -rf /project/binary/* ${prefix}/
+  shopt -u dotglob
+
+  # 复制桌面文件、图标等资源
+  cp -rf /project/files_res/* ${prefix}/
+
+  # Add an identity for LLM
+  touch ${prefix}/.linyaps_genius
+  chmod -R 755 ${prefix}

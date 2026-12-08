@@ -8,7 +8,7 @@
 #
 # 选项:
 #   --projects_root=<path>   项目根目录 (默认: ./projects)
-#   --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.deb.project-gen/templates)
+#   --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.binary.transfer/templates)
 #   --config=<config.json>   JSON 配置文件 (仅含 global 部分)
 #   --output=<file.json>     输出 JSON 文件 (默认: /tmp/linyaps_tasks_<timestamp>.json)
 #   --dry-run                仅生成项目结构，不执行打包
@@ -37,7 +37,7 @@ log_err()   { echo -e "${RED}[ERROR]${NC} $*"; }
 # 默认配置
 # ============================================================
 DEFAULT_PROJECTS_ROOT="./projects"
-DEFAULT_TEMPLATE_DIR="${WORKSPACE_ROOT}/skills/bin2linyaps.deb.project-gen/templates"
+DEFAULT_TEMPLATE_DIR="${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/templates"
 
 # ============================================================
 # 使用说明
@@ -57,7 +57,7 @@ CSV 字段映射:
 
 选项:
   --projects_root=<path>   项目根目录 (默认: ./projects)
-  --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.deb.project-gen/templates)
+  --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.binary.transfer/templates)
   --config=<config.json>   JSON 配置文件 (仅含 global 部分)
   --output=<file.json>     输出 JSON 文件 (默认: /tmp/linyaps_tasks_<timestamp>.json)
   --dry-run                仅生成项目结构，不执行打包
@@ -310,19 +310,28 @@ create_project_structure() {
     mkdir -p "${project_dir}/scripts"
     mkdir -p "${project_dir}/config"
 
-    # 拷贝辅助脚本（规范源位于 skills/bin2linyaps.deb.project-gen/scripts/）
+    # 拷贝辅助脚本（规范源位于 skills/bin2linyaps.binary.transfer/scripts/）
     # pak_linyaps.sh 引用的全部可部署脚本在此统一复制，避免缺失导致构建失败
     local deployable_scripts=(
         "handle_special_paths.sh" "dedup_desktop_files.sh"
         "validate_bin_nesting.sh" "analyze_entry_script.sh"
-        "download_missing_deps.sh"
+        "download_missing_deps.sh" "disable_desktop_path_key.sh"
+        "scan_executables.sh" "extract_appimage.sh"
+        "resolve_binary_path.sh" "resolve_exec_command.sh"
+        "parse_appimage_metadata.sh" "parse_build_config.sh"
     )
     for s in "${deployable_scripts[@]}"; do
-        if [[ -f "${WORKSPACE_ROOT}/skills/bin2linyaps.deb.project-gen/scripts/${s}" ]]; then
-            cp "${WORKSPACE_ROOT}/skills/bin2linyaps.deb.project-gen/scripts/${s}" "${project_dir}/scripts/"
+        if [[ -f "${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/scripts/${s}" ]]; then
+            cp "${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/scripts/${s}" "${project_dir}/scripts/"
             chmod +x "${project_dir}/scripts/${s}"
         fi
     done
+
+    # 拷贝 files_res 骨架（构建目录初始化需要该目录存在）
+    if [[ -d "${template_dir}/files_res" ]]; then
+        cp -rf "${template_dir}/files_res" "${project_dir}/templates/"
+        log_info "已拷贝 files_res 骨架到工程目录"
+    fi
 
     # 拷贝白名单配置文件（单一来源：skills/config/）
     if [[ -f "${WORKSPACE_ROOT}/skills/config/base_runtime_whitelist.conf" ]]; then
@@ -333,8 +342,8 @@ create_project_structure() {
     # 生成 linglong.yaml
     generate_linglong_yaml "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir"
 
-    # 生成 pak_linyaps.sh
-    generate_pak_linyaps "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir"
+    # 生成 pak_linyaps.sh（含 ll_id 与 src_type 注入）
+    generate_pak_linyaps "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir" "$src_url"
 
     log_ok "项目创建完成: $project_dir"
 }
@@ -350,7 +359,7 @@ generate_linglong_yaml() {
     local template_dir="$5"
 
     local template_file="${template_dir}/linglong.yaml"
-    local output_file="${project_dir}/linglong.yaml"
+    local output_file="${project_dir}/templates/linglong.yaml"
 
     if [[ ! -f "$template_file" ]]; then
         log_warn "模板文件不存在: $template_file，跳过 linglong.yaml 生成"
@@ -377,6 +386,7 @@ generate_pak_linyaps() {
     local orig_version="$3"
     local project_dir="$4"
     local template_dir="$5"
+    local src_url="${6:-}"
 
     local template_file="${template_dir}/pak_linyaps.sh"
     local output_file="${project_dir}/pak_linyaps.sh"
@@ -393,6 +403,15 @@ generate_pak_linyaps() {
     # 写入 ll_id（新版本 pak_linyaps 通过变量生成 linglong.yaml 的 id）
     # 将模板中的 ll_id="" 替换为实际包名，避免构建时因 ll_id 为空而失败
     sed -i 's/^[[:space:]]*ll_id=""/ll_id="'"${pkg_name}"'"/' "$output_file"
+
+    # 写入 src_type（按 src_url 后缀推断，与 pak_linyaps.sh 的 resolve_src_type 保持一致）
+    local src_type="tar"
+    case "$(printf '%s' "${src_url}" | tr '[:upper:]' '[:lower:]')" in
+    *.deb) src_type="deb" ;;
+    *.appimage) src_type="appimage" ;;
+    esac
+    sed -i 's/^[[:space:]]*src_type=""/src_type="'"${src_type}"'"/' "$output_file"
+    log_info "已注入 src_type=${src_type}"
 
     log_info "已生成: $output_file"
 }
