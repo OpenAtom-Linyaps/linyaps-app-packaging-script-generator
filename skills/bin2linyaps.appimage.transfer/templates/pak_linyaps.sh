@@ -41,7 +41,7 @@ auto_push="${push}"
 ## 额外构建参数，原样追加到 ll-builder build（默认含 --skip-output-check）
 build_extra_args="--skip-output-check"
 repo_name="nightly"
-repo_url="https://repo-dev.cicd.getdeepin.org"
+repo_url="https://repo-dev.example.org"
 push_account_user=""
 push_account_passwd=""
 

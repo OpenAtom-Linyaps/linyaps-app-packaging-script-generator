@@ -68,7 +68,7 @@ pak_linyaps.sh build_pak()
 # 位于 CI_ll_xxx/，与 pak_linyaps.sh 同级
 # 可人工编辑：增删改 URL 行后重新运行 download_missing_deps.sh 即可
 MISSING_DEPS_URLS=(
-  "https://pools.uniontech.com/.../libqt4-xmlpatterns_4.8.7%2bdfsg.6-1%2bdde_amd64.deb"
+  "https://pools.example.org/.../libqt4-xmlpatterns_4.8.7%2bdfsg.6-1%2bdde_amd64.deb"
 )
 ```
 
@@ -202,7 +202,7 @@ MISSING_DEPS_URLS=(
    # 位于 CI_ll_xxx/，与 pak_linyaps.sh 同级
    # 可人工编辑：增删改 URL 行后重新运行 download_missing_deps.sh 即可
    MISSING_DEPS_URLS=(
-     "https://pools.uniontech.com/.../libqt4-xmlpatterns_4.8.7%2bdfsg.6-1%2bdde_amd64.deb"
+     "https://pools.example.org/.../libqt4-xmlpatterns_4.8.7%2bdfsg.6-1%2bdde_amd64.deb"
    )
    ```
 
@@ -215,7 +215,7 @@ MISSING_DEPS_URLS=(
 
 5. **人工编辑规则**：增删改 URL 行后重新运行 `download_missing_deps.sh` 即可，无需重新执行 `fetch_missing_deps.sh`；保持 3 行注释头 + 数组语法不变
 
-6. **示例文件引用**：参见 `examples/missing_deps_urls.conf`（URL 指向 `pools.uniontech.com`）和 `skills/bin2linyaps.external-missing-deps-fetch/examples/missing_deps_urls.conf`（URL 指向 `ci.deepin.com/repo/deepin/deepin-community`，2 个 URL）
+6. **示例文件引用**：参见 `examples/missing_deps_urls.conf`（URL 指向 `pools.example.org`）和 `skills/bin2linyaps.external-missing-deps-fetch/examples/missing_deps_urls.conf`（URL 指向 `ci.example.org/repo/deepin/deepin-community`，2 个 URL）
 
 ### 步骤 5：新建 `README.md`
 

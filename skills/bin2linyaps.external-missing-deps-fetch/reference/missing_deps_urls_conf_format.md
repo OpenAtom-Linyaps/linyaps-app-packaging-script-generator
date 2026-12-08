@@ -7,7 +7,7 @@
 # 位于 CI_ll_xxx/，与 pak_linyaps.sh 同级
 # 可人工编辑：增删改 URL 行后重新运行 download_missing_deps.sh 即可
 MISSING_DEPS_URLS=(
-  "https://pools.uniontech.com/.../libqt4-xmlpatterns_4.8.7%2bdfsg.6-1%2bdde_amd64.deb"
+  "https://pools.example.org/.../libqt4-xmlpatterns_4.8.7%2bdfsg.6-1%2bdde_amd64.deb"
 )
 ```
 
@@ -33,5 +33,5 @@ MISSING_DEPS_URLS=(
 
 ## 示例文件引用
 
-- [`examples/missing_deps_urls.conf`](../examples/missing_deps_urls.conf)：仓库内示例，URL 指向 `ci.deepin.com/repo/deepin/deepin-community`，含 2 个 URL。
+- [`examples/missing_deps_urls.conf`](../examples/missing_deps_urls.conf)：仓库内示例，URL 指向 `ci.example.org/repo/deepin/deepin-community`，含 2 个 URL。
 - 项目初始化时该文件不自动复制；`missing_deps_urls.conf` 由 `fetch_missing_deps.sh` 运行时生成到项目根目录。

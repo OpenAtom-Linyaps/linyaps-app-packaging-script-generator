@@ -43,7 +43,7 @@ build_extra_args="--skip-output-check"
 skip_special_paths="false"
 
 repo_name="nightly"
-repo_url="https://repo-dev.cicd.getdeepin.org"
+repo_url="https://repo-dev.example.org"
 push_account_user=""
 push_account_passwd=""
 
