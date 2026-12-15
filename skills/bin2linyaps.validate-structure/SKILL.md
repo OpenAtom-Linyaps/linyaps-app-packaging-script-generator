@@ -41,6 +41,8 @@ validate_project_structure.sh <project_dir> --config custom.json
 | `file` | `[ -f "$path" ]` |
 | `file` + `min` | glob 匹配数量 >= min |
 
+此外，始终自动解析 `pak_linyaps.sh` 中所有 `${project_root}/scripts/<name>` 引用，校验对应 `<project_dir>/scripts/<name>` 存在且可执行（不受 JSON 配置控制）；缺失或不可执行计为失败。
+
 ### 3. 权限验证
 
 检查 `executable` 字段中定义的文件是否有可执行权限。
@@ -50,6 +52,7 @@ validate_project_structure.sh <project_dir> --config custom.json
 - 默认输出人类可读格式
 - `--json` 输出 JSON 格式
 - `--fix` 自动修复权限问题
+- 任何缺失的引用脚本都会使 `--json` 输出 `status=fail`
 
 ## 配置文件格式
 

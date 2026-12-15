@@ -38,10 +38,7 @@ CI_ll_app.netlify.ytdn
 ├── reports
 │   ├── structure_validation.json
 │   └── yaml_validation.json
-├── scripts
-│   ├── dedup_desktop_files.sh
-│   ├── handle_special_paths.sh
-│   └── validate_bin_nesting.sh
+├── scripts            # 全量复制自 skills/bin2linyaps.binary.transfer/scripts/*.sh（含运行期引用的全部脚本）
 └── templates
     ├── files_res
     │   └── share

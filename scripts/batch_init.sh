@@ -311,21 +311,20 @@ create_project_structure() {
     mkdir -p "${project_dir}/config"
 
     # 拷贝辅助脚本（规范源位于 skills/bin2linyaps.binary.transfer/scripts/）
-    # pak_linyaps.sh 引用的全部可部署脚本在此统一复制，避免缺失导致构建失败
-    local deployable_scripts=(
-        "handle_special_paths.sh" "dedup_desktop_files.sh"
-        "validate_bin_nesting.sh" "analyze_entry_script.sh"
-        "download_missing_deps.sh" "disable_desktop_path_key.sh"
-        "scan_executables.sh" "extract_appimage.sh"
-        "resolve_binary_path.sh" "resolve_exec_command.sh"
-        "parse_appimage_metadata.sh" "parse_build_config.sh"
-    )
-    for s in "${deployable_scripts[@]}"; do
-        if [[ -f "${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/scripts/${s}" ]]; then
-            cp "${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/scripts/${s}" "${project_dir}/scripts/"
-            chmod +x "${project_dir}/scripts/${s}"
-        fi
+    # 全量复制 *.sh，禁止维护硬编码清单，避免脚本漂移导致构建缺失
+    local script_src="${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/scripts"
+    local copied=0
+    local s
+    for s in "${script_src}"/*.sh; do
+        [[ -e "${s}" ]] || continue
+        cp "${s}" "${project_dir}/scripts/"
+        chmod +x "${project_dir}/scripts/$(basename "${s}")"
+        copied=$((copied + 1))
     done
+    if [[ "${copied}" -eq 0 ]]; then
+        log_err "规范脚本目录无 *.sh 文件: ${script_src}"
+        return 1
+    fi
 
     # 拷贝 files_res 骨架（构建目录初始化需要该目录存在）
     if [[ -d "${template_dir}/files_res" ]]; then

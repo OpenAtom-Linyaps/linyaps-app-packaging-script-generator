@@ -184,6 +184,7 @@ desktop_file=$(find "${extract_dir}" -maxdepth 1 -name "*.desktop" -type f 2>/de
 ### Step 7: 生成玲瓏工程
 
 ```bash
+skill_root="${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer"
 project_dir="CI_ll_${package_id}"
 mkdir -p "${project_dir}/templates/files_res" "${project_dir}/scripts" "${project_dir}/config"
 
@@ -193,6 +194,11 @@ cp "${skill_root}/templates/linglong.yaml" "${project_dir}/templates/"
 cp -rf "${skill_root}/templates/files_res" "${project_dir}/templates/"
 cp "${skill_root}/scripts/"*.sh "${project_dir}/scripts/" && chmod +x "${project_dir}/scripts/"*.sh
 cp "${skill_root}/config/base_runtime_whitelist.conf" "${project_dir}/config/"
+# 工程 scripts/ 必须与 skill scripts/ 全量一致，禁止按类型或旧 deb 清单选择性复制。
+# pak_linyaps.sh 运行期引用的 10 个脚本：analyze_entry_script.sh、dedup_desktop_files.sh、
+# disable_desktop_path_key.sh、download_missing_deps.sh、extract_appimage.sh、
+# handle_special_paths.sh、resolve_binary_path.sh、resolve_exec_command.sh、
+# scan_executables.sh、validate_bin_nesting.sh（均须存在且可执行）。
 
 # 注入 ll_id / src_type / binary_name（sed 精確替換 init_global_data() 內唯一聲明行）
 sed -i 's/^[[:space:]]*ll_id=""/ll_id="'"${package_id}"'"/' "${project_dir}/pak_linyaps.sh"
@@ -223,7 +229,7 @@ python3 "${skill_root}/../bin2linyaps.compat-testing/scripts/validate_linglong_y
 ```
 
 **自檢清單**：
-- [ ] `handle_special_paths.sh --phase=paths` + `--phase=libfix`、`dedup_desktop_files.sh`、`validate_bin_nesting.sh`、`disable_desktop_path_key.sh` 調用完整
+- [ ] 工程 `scripts/` 与 skill `scripts/` 全量一致（`validate_pak_script.sh` 返回 0 或 2）；`pak_linyaps.sh` 引用的每个 `${project_root}/scripts/<name>` 在工程 `scripts/` 中存在且可执行
 - [ ] `build_dir_init()` 無 `export command=` / `export base_id=` 行
 - [ ] 模板路徑為 `${project_root}/templates/linglong.yaml`、`${project_root}/templates/files_res`
 - [ ] `base_id`/`runtime_id` 使用 `DEFAULT_*` + CLI 覆蓋，無自引用

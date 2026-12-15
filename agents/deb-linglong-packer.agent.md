@@ -46,7 +46,7 @@ permission:
 |-------|--------------|------|---------|
 | bin2linyaps.constraints | `skills/bin2linyaps.constraints/SKILL.md` | Phase 1 读一次 | 无（纯指引） |
 | bin2linyaps.deb.analyze | `skills/bin2linyaps.deb.analyze/SKILL.md` | 路径 A | `scripts/deb_to_linglong.py`、`scripts/depends.py` |
-| bin2linyaps.binary.transfer | `skills/bin2linyaps.binary.transfer/SKILL.md` | 路径 A/B/C（`--src_type` 分派） | `templates/pak_linyaps.sh`、`scripts/parse_build_config.sh`、`scripts/extract_appimage.sh`、`scripts/resolve_exec_command.sh`、`scripts/parse_appimage_metadata.sh`、`scripts/scan_executables.sh` |
+| bin2linyaps.binary.transfer | `skills/bin2linyaps.binary.transfer/SKILL.md` | 路径 A/B/C（`--src_type` 分派） | `templates/pak_linyaps.sh`、`scripts/*.sh` 全量部署到工程 `scripts/`、`scripts/parse_build_config.sh`、`scripts/extract_appimage.sh`、`scripts/resolve_exec_command.sh`、`scripts/parse_appimage_metadata.sh`、`scripts/scan_executables.sh` |
 | bin2linyaps.deb.collect-resources | `skills/bin2linyaps.deb.collect-resources/SKILL.md` | 路径 A | 无（指导型） |
 | bin2linyaps.validate-structure | `skills/bin2linyaps.validate-structure/SKILL.md` | 共享 | `scripts/validate_project_structure.sh` |
 | bin2linyaps.compat-testing | `skills/bin2linyaps.compat-testing/SKILL.md` | 共享（条件） | `scripts/run_tasks.sh`、`scripts/validate_projects.sh` |
@@ -74,24 +74,24 @@ permission:
 - **external-missing-deps-fetch**（条件，依赖构建产物）：若 `reports/<pkg>/build_meta.json` 的 `missing_deps_json`/`missing_deps_csv` 非 null，`fetch_missing_deps.sh --project-dir=<dir> --build-tmp-dir=<build_meta 的 build_tmp_dir>` → 更新 `templates/linglong.yaml` 的 `buildext.apt.depends`、生成 `missing_deps_urls.conf`；**绝不修改 `build_tmp_dir`**，只执行一次。
 - **fix**：`fix_package_id.sh`、`validate_package_id.sh` 修复已验证问题。
 
-`pak_linyaps.sh`/`linglong.yaml` 从对应 skill 的 `templates/` 完整复制，禁止简化、禁止在 envsubst 填充 `command`（约束第 1/6 节）。
+`pak_linyaps.sh`/`linglong.yaml` 从对应 skill 的 `templates/` 完整复制，禁止简化、禁止在 envsubst 填充 `command`（约束第 1/6 节）。生成工程时必须执行 `bin2linyaps.binary.transfer` Step 7：将 `skills/bin2linyaps.binary.transfer/scripts/*.sh` **全量**复制到 `<project_dir>/scripts/` 并 `chmod +x`；不得只复制模板或共享子集。
 
 #### 路径 A: deb 包处理
 
 1. 引用 `bin2linyaps.deb.analyze` → `scripts/deb_to_linglong.py <deb> --base <base> --extract-dir <tmp>` → deb 信息 JSON。
-2. 引用 `bin2linyaps.binary.transfer`（`--src_type=deb`）→ 工程目录 `CI_ll_<package_id>`。
+2. 引用 `bin2linyaps.binary.transfer`（`--src_type=deb`）→ 工程目录 `CI_ll_<package_id>`（按 Step 7 全量复制 `scripts/*.sh`）。
 3. 引用 `bin2linyaps.deb.collect-resources` → 提取 desktop/icons/appdata，修复 Icon 为相对路径（禁改 Exec）；暂停等待用户确认。
 4. validate-structure → fix（按需）→ compat-testing → external-missing-deps-fetch → fix。
 5. 保存工程到最终位置、清理临时文件、更新任务状态。
 
 #### 路径 B: tar 归档包处理
 
-1. 引用 `bin2linyaps.binary.transfer`（`--src_type=tar`）→ `scripts/scan_executables.sh <dir>`、`handle_special_paths.sh`（`--phase=paths`/`--phase=libfix`）。源码包（CMakeLists/Makefile）→ 标记 `src_pending`、不生成工程、转交源码初始化后跳过后续；二进制包 → 工程目录 `CI_ll_<package_id>`（拷贝共享脚本到 `scripts/`）。
+1. 引用 `bin2linyaps.binary.transfer`（`--src_type=tar`）→ `scripts/scan_executables.sh <dir>`、`handle_special_paths.sh`（`--phase=paths`/`--phase=libfix`）。源码包（CMakeLists/Makefile）→ 标记 `src_pending`、不生成工程、转交源码初始化后跳过后续；二进制包 → 工程目录 `CI_ll_<package_id>`（按 Step 7 全量复制 `scripts/*.sh`）。
 2. validate-structure（含 `scripts/handle_special_paths.sh` 存在可执行）→ 共享子流程（compat-testing / fetch / fix）→ 完成。
 
 #### 路径 C: AppImage 包处理
 
-1. 引用 `bin2linyaps.binary.transfer`（`--src_type=appimage`）→ `extract_appimage.sh`、`resolve_exec_command.sh`、`parse_appimage_metadata.sh` → 工程目录 `CI_ll_<package_id>`。
+1. 引用 `bin2linyaps.binary.transfer`（`--src_type=appimage`）→ `extract_appimage.sh`、`resolve_exec_command.sh`、`parse_appimage_metadata.sh` → 工程目录 `CI_ll_<package_id>`（按 Step 7 全量复制 `scripts/*.sh`）。
 2. validate-structure（含 `scripts/extract_appimage.sh` 存在可执行）→ 共享子流程（compat-testing / fetch / fix）→ 完成。
 
 ### Phase 3: 批量循环

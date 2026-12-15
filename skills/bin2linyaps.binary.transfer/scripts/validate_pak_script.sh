@@ -518,6 +518,49 @@ check_ll_id() {
 	return 0
 }
 
+# 檢查工程 scripts/ 是否包含本 skill scripts/ 的全部 *.sh
+check_project_scripts() {
+	echo ""
+	echo "--- 檢查工程腳本完整性 ---"
+
+	local skill_scripts_dir
+	skill_scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+	local project_scripts_dir="${PROJECT_DIR}/scripts"
+	local missing=0
+	local src name dst
+
+	for src in "${skill_scripts_dir}"/*.sh; do
+		[ -e "${src}" ] || continue
+		name="$(basename "${src}")"
+		dst="${project_scripts_dir}/${name}"
+
+		if [ -f "${dst}" ] && [ -x "${dst}" ]; then
+			continue
+		fi
+
+		missing=1
+		if [ "${FIX_MODE}" = true ]; then
+			mkdir -p "${project_scripts_dir}"
+			cp "${src}" "${dst}"
+			chmod +x "${dst}"
+			print_fix "已從 skill 補齊腳本: scripts/${name}"
+			HAS_ERRORS=1
+			HAS_FIXES=$((HAS_FIXES + 1))
+		else
+			if [ -f "${dst}" ]; then
+				print_error "工程腳本缺少可執行權限: scripts/${name}"
+			else
+				print_error "工程腳本缺失: scripts/${name}"
+			fi
+			HAS_ERRORS=1
+		fi
+	done
+
+	if [ "${missing}" -eq 0 ]; then
+		print_success "工程 scripts/ 與 skill scripts/ 全量一致"
+	fi
+}
+
 # 執行所有檢查
 echo "--- 檢查變量定義 ---"
 check_variable_reference "base_id" "${DEFAULT_BASE_ID}"
@@ -531,6 +574,7 @@ check_cli_params
 check_ll_id
 check_validate_function
 check_whitelist
+check_project_scripts
 
 # 輸出結果
 echo ""

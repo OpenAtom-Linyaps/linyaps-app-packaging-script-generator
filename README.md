@@ -396,7 +396,7 @@ ls bins/
 
 > 注：原独立的 `fix_nonstd_lib_symlinks.sh` 逻辑已合并进本综合脚本的 `libfix` 阶段。
 
-**位置**：各 skill 的 `scripts/` 目录下各自维护一份（规范源位于 `scripts/`，由 `scripts/sync_scripts.sh` 同步）
+**位置**：唯一规范源为 `skills/bin2linyaps.binary.transfer/scripts/`；工程生成时由 `bin2linyaps.binary.transfer` Step 7（及 `scripts/batch_init.sh`）将 `scripts/*.sh` 全量复制到工程 `scripts/`，不再各自维护副本。`skills/bin2linyaps.external-missing-deps-fetch/scripts/download_missing_deps.sh` 由 `scripts/sync_scripts.sh` 从规范源同步。
 
 **用法**：
 ```bash

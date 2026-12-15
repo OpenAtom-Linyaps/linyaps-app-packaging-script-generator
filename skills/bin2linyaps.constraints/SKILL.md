@@ -45,6 +45,7 @@ user-invocable: false
 
 - `pak_linyaps.sh` 必须从模板**完整复制**，不得删除函数或脚本调用、不得简化 wrapper 生成逻辑。
 - 模板路径：`linglong.yaml` 源使用 `templates/linglong.yaml`，`files_res` 源使用 `templates/files_res`。
+- 工程 `<project>/scripts/` 必须是 `skills/bin2linyaps.binary.transfer/scripts/*.sh` 的**全量副本**（含 10 个模板运行期脚本），禁止选择性复制；生成后必须经 `validate_pak_script.sh` 或 `validate_project_structure.sh` 验证。
 
 ## 7. 运行期操作契约
 - 入口必须解析并校验绝对 WORKSPACE_ROOT、agent_config_path、skills_root；output_dir/data_dir 使用已解析配置值；运行时禁止 ${tag} 或依赖日期生成的路径。

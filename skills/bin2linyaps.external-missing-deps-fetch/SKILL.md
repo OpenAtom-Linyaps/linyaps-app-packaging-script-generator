@@ -12,11 +12,11 @@ user-invocable: false
 ## 功能说明
 
 分析玲珑构建过程中生成的缺失依赖报告（`missing_deps.json` 或 `missing_deps.csv`），对每个缺失的 `.so` 文件通过 `apt-file` 反向查找所属包名，将包名追加到 `templates/linglong.yaml` 的 `buildext.apt.depends` 中（保留 `${ll_version}` 等 envsubst 变量），同时生成外置配置文件 `missing_deps_urls.conf`。
-项目初始化时，静态脚本 `scripts/download_missing_deps.sh` 会被复制到项目 `scripts/` 目录，
+项目初始化时，静态脚本 `scripts/download_missing_deps.sh` 随 `bin2linyaps.binary.transfer` Step 7 的 `scripts/*.sh` 全量复制进入项目 `scripts/` 目录，
 由 `pak_linyaps.sh` 在构建时调用，解析 `missing_deps_urls.conf` 并下载解压 deb 包。
-该脚本是静态快照：若项目在本脚本修复 `usr/` 平铺（不再产生 `binary_dir/usr/…`，依赖的
+该脚本是静态快照：若项目在源脚本修复 `usr/` 平铺（不再产生 `binary_dir/usr/…`，依赖的
 `bin/`/`lib/` 直接落到 `binary_dir/bin|lib`）之前初始化，其 `scripts/` 内仍是旧副本，需重新执行
-初始化时的 `cp "{skill_root}/scripts/download_missing_deps.sh" "{project_dir}/scripts/"` 刷新。
+`bin2linyaps.binary.transfer` Step 7 的全量 `scripts/*.sh` 复制刷新（或 `validate_pak_script.sh --fix`）。
 
 > **上下文效率**：项目初始化时 `download_missing_deps.sh` 随工程复制（`cp` 动作即可），agent **不读该脚本正文**；其 URL 列表（`missing_deps_urls.conf`）与下载逻辑全部在构建运行时由 `pak_linyaps.sh` 调用，无需 init 阶段进入上下文。缓存命中（`DEB_CACHE=/tmp/lingyaps-debs` 已存在）时脚本跳过下载，不重复列举。
 
@@ -36,7 +36,7 @@ user-invocable: false
 ## 目录约定
 
 - 主脚本：`scripts/fetch_missing_deps.sh`
-- 静态下载脚本：`scripts/download_missing_deps.sh`（由项目初始化时复制到项目 `scripts/` 目录）
+- 静态下载脚本：`scripts/download_missing_deps.sh`（随 `bin2linyaps.binary.transfer` Step 7 全量复制到项目 `scripts/`）
 - 模板文件（待修改）：`<project_dir>/templates/linglong.yaml`
 - 生成文件：`<project_dir>/missing_deps_urls.conf`
 - `README.md`：人类入口文档（集成时序/fix协作/pak_linyaps集成/conf格式），详见「相关文档」
@@ -74,7 +74,7 @@ bash skills/bin2linyaps.external-missing-deps-fetch/scripts/fetch_missing_deps.s
 |------|------|------|
 | 更新后的 `templates/linglong.yaml` | `<project_dir>/templates/linglong.yaml` | `buildext.apt.depends` 追加了新包名，保留 `${ll_version}` 等变量 |
 | `missing_deps_urls.conf` | `<project_dir>/missing_deps_urls.conf` | 外置 URL 配置，可人工编辑 |
-| `download_missing_deps.sh` | 静态脚本，由项目初始化时复制到 `<project_dir>/scripts/` | 通用下载解压脚本，读取 conf 执行下载解压 |
+| `download_missing_deps.sh` | 静态脚本，随 `bin2linyaps.binary.transfer` Step 7 全量复制到 `<project_dir>/scripts/` | 通用下载解压脚本，读取 conf 执行下载解压 |
 
 ## 错误处理
 
