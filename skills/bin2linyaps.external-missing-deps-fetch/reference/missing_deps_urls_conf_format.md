@@ -15,9 +15,10 @@ MISSING_DEPS_URLS=(
 
 | 部分 | 说明 | 生成位置 |
 |------|------|----------|
-| 3 行注释头 | 固定内容，标识生成来源、位置、可编辑提示 | 写死在 `fetch_missing_deps.sh` L214-216 |
-| `MISSING_DEPS_URLS=(...)` | bash 数组，每行一个 URL（带引号） | `fetch_missing_deps.sh` L217-219 |
-| URL 百分号编码 | `+` 编码为 `%2b`，` ` 编码为 `%20` 等 | 由 `apt-get download --print-uris` 输出（L192-207） |
+| 3 行注释头 | 固定内容，标识生成来源、位置、可编辑提示 | 写死在 `fetch_missing_deps.sh` conf 生成块 |
+| `MISSING_DEPS_URLS=(...)` | bash 数组，每行一个 URL（带引号） | `fetch_missing_deps.sh` URL 合并/生成块 |
+| URL 百分号编码 | `+` 编码为 `%2b`，` ` 编码为 `%20` 等 | `apt-get download --print-uris` 输出或人工 `--deb-url` |
+| URL 合并去重 | 既有 conf URL ∪ apt 新包 URL ∪ `--deb-url`，按字符串去重排序 | `fetch_missing_deps.sh` 每次运行重写 |
 
 ## 加载机制
 
@@ -28,6 +29,8 @@ MISSING_DEPS_URLS=(
 ## 人工编辑规则
 
 - 增删改 URL 行后重新运行 `download_missing_deps.sh` 即可，无需重新执行 `fetch_missing_deps.sh`。
+- 也可通过 `fetch_missing_deps.sh --deb-url=<url>...` 追加 URL；重跑会保留既有 conf URL 并去重，不会丢失人工条目。
+- **URL 唯一落盘位置为本文件**；禁止把 deb URL 写入 `templates/linglong.yaml`（含 `sources`/`buildext`/注释）。
 - 保持 3 行注释头 + `MISSING_DEPS_URLS=(...)` 数组语法不变。
 - 每个 URL 用双引号包裹，单独一行。
 

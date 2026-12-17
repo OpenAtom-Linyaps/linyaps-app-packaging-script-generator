@@ -61,6 +61,7 @@ bash scripts/download_missing_deps.sh <target_dir> # 指定目标目录
 
 ## 写入门禁（constraints §5）
 
-`fetch_missing_deps.sh` L114-133 实现 `bin2linyaps.constraints` §5 的 `apt-cache show` 核验门禁：`apt-file` 搜索到的包名在追加进 `buildext.apt.depends` 前必须逐包通过 `apt-cache show` 核验（以 stdout 出现 `Package:` 为准）；不存在的包一律剔除，禁止写入 `depends`。
+`fetch_missing_deps.sh` 实现 `bin2linyaps.constraints` §5 的 `apt-cache show` 核验门禁：`apt-file` 搜索到的包名，以及 `--deb-url` 文件名解析出的包名，在追加进 `buildext.apt.depends` 前必须逐包通过 `apt-cache show` 核验（以 stdout 出现 `Package:` 为准）；不存在的包一律剔除，禁止写入 `depends`（显式 URL 仍保留到 `missing_deps_urls.conf`）。deb URL 唯一落盘位置为 `<project_dir>/missing_deps_urls.conf`，禁止写入 `linglong.yaml`。
 
 详见 [bin2linyaps.constraints §5 依赖核验](../../bin2linyaps.constraints/SKILL.md)。
+

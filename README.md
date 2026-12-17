@@ -422,7 +422,7 @@ Icon=/usr/share/icons/app.png  →  Icon=app
 
 ### Q: 构建失败提示缺少依赖？
 
-A: 在 `linglong.yaml` 的 `buildext.apt.depends` 中添加缺失依赖。
+A: 调用 `bin2linyaps.external-missing-deps-fetch`：外部库/第三方库 deb 下载 URL 写入 `<project>/missing_deps_urls.conf`（可用 `--deb-url=<url>` 直接补充，可重复），包名经 `apt-cache show` 核验后写入 `templates/linglong.yaml` 的 `buildext.apt.depends`。**禁止把 deb URL 直接写入 `linglong.yaml`。**
 
 ### Q: 兼容性检测超时？
 

@@ -38,8 +38,10 @@ user-invocable: false
 
 ## 5. 依赖存在性核验
 
-- 写入 `buildext.apt.depends` 的依赖（含 deb `Depends` 解析、`missing_deps` 的 `apt-file` 结果）必须逐包 `apt-cache show` 核验（stdout 出现 `Package:`）通过。
+- 写入 `buildext.apt.depends` 的依赖（含 deb `Depends` 解析、`missing_deps` 的 `apt-file` 结果、外部库 deb URL 解析出的包名）必须逐包 `apt-cache show` 核验（stdout 出现 `Package:`）通过。
 - 由 `bin2linyaps.deb.analyze` 的 `scripts/depends.py` 统一执行；agent 在生成前兜底调用。
+- 外部库/缺失依赖的 deb 下载 URL 必须由 `bin2linyaps.external-missing-deps-fetch` 写入 `<project_dir>/missing_deps_urls.conf`；禁止把 deb URL 写入 `templates/linglong.yaml`（含 `sources`、`buildext`、注释等任意位置）。
+- `templates/linglong.yaml` 的 `buildext.apt.depends` 只允许写经 `apt-cache show` 核验的包名；外部库补充场景也必须先经该 skill（`fetch_missing_deps.sh`），不得手改 YAML 替代。
 
 ## 6. 模板完整性
 
