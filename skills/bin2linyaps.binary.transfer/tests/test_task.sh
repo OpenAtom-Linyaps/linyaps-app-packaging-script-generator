@@ -17,15 +17,15 @@ echo ""
 
 # 检查测试脚本是否存在
 if [[ ! -f "${TEST_SCRIPT}" ]]; then
-    echo "错误: 测试脚本不存在: ${TEST_SCRIPT}"
-    exit 1
+	echo "错误: 测试脚本不存在: ${TEST_SCRIPT}"
+	exit 1
 fi
 
 # 检查模板文件是否存在
 TEMPLATE_FILE="${PROJECT_ROOT}/templates/pak_linyaps.sh"
 if [[ ! -f "${TEMPLATE_FILE}" ]]; then
-    echo "错误: 模板文件不存在: ${TEMPLATE_FILE}"
-    exit 1
+	echo "错误: 模板文件不存在: ${TEMPLATE_FILE}"
+	exit 1
 fi
 
 echo "项目根目录: ${PROJECT_ROOT}"
@@ -44,9 +44,9 @@ TEST_RESULT=$?
 
 echo ""
 if [[ ${TEST_RESULT} -eq 0 ]]; then
-    echo "✅ 测试任务执行成功"
+	echo "✅ 测试任务执行成功"
 else
-    echo "❌ 测试任务执行失败 (退出码: ${TEST_RESULT})"
+	echo "❌ 测试任务执行失败 (退出码: ${TEST_RESULT})"
 fi
 
 exit ${TEST_RESULT}
