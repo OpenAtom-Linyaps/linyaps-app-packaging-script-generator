@@ -69,12 +69,34 @@ class DirectoryStructureValidator:
     ]
 
     # Valid icon extensions (XDG spec + common practice)
-    VALID_ICON_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".svgz", ".xpm",
-                             ".tiff", ".tif", ".gif", ".bmp", ".ico", ".xbm"}
+    VALID_ICON_EXTENSIONS = {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".svg",
+        ".svgz",
+        ".xpm",
+        ".tiff",
+        ".tif",
+        ".gif",
+        ".bmp",
+        ".ico",
+        ".xbm",
+    }
 
     # Fixed-size icon extensions (not scalable)
-    FIXED_SIZE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".xpm",
-                             ".tiff", ".tif", ".gif", ".bmp", ".ico", ".xbm"}
+    FIXED_SIZE_EXTENSIONS = {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".xpm",
+        ".tiff",
+        ".tif",
+        ".gif",
+        ".bmp",
+        ".ico",
+        ".xbm",
+    }
 
     def __init__(self, input_dir: str):
         self.input_dir = Path(input_dir).resolve()
@@ -164,7 +186,9 @@ class DirectoryStructureValidator:
                 str(desktop_file), f"Icon field uses absolute path: {icon_field}"
             )
             file_valid = False
-        elif any(icon_field.lower().endswith(ext) for ext in self.VALID_ICON_EXTENSIONS):
+        elif any(
+            icon_field.lower().endswith(ext) for ext in self.VALID_ICON_EXTENSIONS
+        ):
             result.add_fail(
                 str(desktop_file),
                 f"Icon field contains file extension, XDG spec requires icon name without extension: {icon_field}",
@@ -376,9 +400,9 @@ def main():
             print(json_output)
     else:
         # Human-readable output
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"Directory Structure Validation Report")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
         print(f"Input: {results['input_dir']}")
         print(f"Overall Status: {'✓ PASSED' if results['valid'] else '✗ FAILED'}")
         print()
@@ -399,7 +423,7 @@ def main():
                 for item in check_data["warnings"]:
                     print(f"    ⚠ {item['item']}: {item['message']}")
 
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
 
     # Exit with appropriate code
     sys.exit(0 if results["valid"] else 1)

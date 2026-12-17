@@ -289,8 +289,8 @@ check_pak_referenced_scripts() {
 	fi
 
 	local names
-	names=$(grep -oE '\$\{project_root\}/scripts/[A-Za-z0-9_.-]+' "$pak_file" 2>/dev/null \
-		| sed 's|.*/||' | sort -u || true)
+	names=$(grep -oE '\$\{project_root\}/scripts/[A-Za-z0-9_.-]+' "$pak_file" 2>/dev/null |
+		sed 's|.*/||' | sort -u || true)
 
 	if [ -z "$names" ]; then
 		return 0

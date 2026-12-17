@@ -21,16 +21,16 @@ YELLOW='\033[1;33m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
-log_info()  { echo -e "${CYAN}[INFO]${NC} $*" >&2; }
-log_ok()    { echo -e "${GREEN}[OK]${NC} $*" >&2; }
-log_warn()  { echo -e "${YELLOW}[WARN]${NC} $*" >&2; }
-log_err()   { echo -e "${RED}[ERROR]${NC} $*" >&2; }
+log_info() { echo -e "${CYAN}[INFO]${NC} $*" >&2; }
+log_ok() { echo -e "${GREEN}[OK]${NC} $*" >&2; }
+log_warn() { echo -e "${YELLOW}[WARN]${NC} $*" >&2; }
+log_err() { echo -e "${RED}[ERROR]${NC} $*" >&2; }
 
 # ============================================================
 # 使用說明
 # ============================================================
 show_help() {
-    cat <<'HELP'
+	cat <<'HELP'
 從 URL 中提取版本號
 
 用法:
@@ -65,46 +65,46 @@ PKG_NAME=""
 REGEX_FILE=""
 
 while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --help|-h)
-            show_help
-            exit 0
-            ;;
-        --regex-file)
-            REGEX_FILE="$2"
-            shift 2
-            ;;
-        -*)
-            log_err "未知選項: $1"
-            show_help
-            exit 1
-            ;;
-        *)
-            if [[ -z "$URL" ]]; then
-                URL="$1"
-            elif [[ -z "$PKG_NAME" ]]; then
-                PKG_NAME="$1"
-            else
-                log_err "過多參數: $1"
-                show_help
-                exit 1
-            fi
-            shift
-            ;;
-    esac
+	case "$1" in
+	--help | -h)
+		show_help
+		exit 0
+		;;
+	--regex-file)
+		REGEX_FILE="$2"
+		shift 2
+		;;
+	-*)
+		log_err "未知選項: $1"
+		show_help
+		exit 1
+		;;
+	*)
+		if [[ -z "$URL" ]]; then
+			URL="$1"
+		elif [[ -z "$PKG_NAME" ]]; then
+			PKG_NAME="$1"
+		else
+			log_err "過多參數: $1"
+			show_help
+			exit 1
+		fi
+		shift
+		;;
+	esac
 done
 
 if [[ -z "$URL" ]]; then
-    log_err "缺少 URL 參數"
-    show_help
-    exit 1
+	log_err "缺少 URL 參數"
+	show_help
+	exit 1
 fi
 
 # ============================================================
 # 策略 1: 從 regex-file 中的 version_extract_examples 匹配
 # ============================================================
 if [[ -n "$REGEX_FILE" && -n "$PKG_NAME" && -f "$REGEX_FILE" ]]; then
-    regex=$(python3 -c "
+	regex=$(python3 -c "
 import json, re, sys
 
 with open(sys.argv[1]) as f:
@@ -128,9 +128,9 @@ for ex in data.get('version_extract_examples', []):
 # 沒有匹配到
 sys.exit(1)
 " "$REGEX_FILE" "$PKG_NAME" "$URL" 2>/dev/null) && {
-        echo "$regex"
-        exit 0
-    }
+		echo "$regex"
+		exit 0
+	}
 fi
 
 # ============================================================
@@ -139,8 +139,8 @@ fi
 version=$(echo "$URL" | grep -oP '\d+\.\d+\.\d+(?:\.\d+)?' | head -1) || true
 
 if [[ -n "$version" ]]; then
-    echo "$version"
-    exit 0
+	echo "$version"
+	exit 0
 fi
 
 # ============================================================
@@ -149,9 +149,9 @@ fi
 version=$(echo "$URL" | grep -oP '\d+\.\d+' | head -1) || true
 
 if [[ -n "$version" ]]; then
-    log_warn "僅提取到雙段版本號: $version"
-    echo "$version"
-    exit 0
+	log_warn "僅提取到雙段版本號: $version"
+	echo "$version"
+	exit 0
 fi
 
 log_err "無法從 URL 提取版本號: $URL"

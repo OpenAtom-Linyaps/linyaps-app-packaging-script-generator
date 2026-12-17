@@ -189,7 +189,7 @@ class LinglongYamlValidator:
         """
         var_patterns = [
             r"\$\{[a-zA-Z_][a-zA-Z0-9_]*\}",  # ${var}
-            r"\$[a-zA-Z_][a-zA-Z0-9_]*",       # $var
+            r"\$[a-zA-Z_][a-zA-Z0-9_]*",  # $var
         ]
         return any(re.search(p, value) for p in var_patterns)
 
@@ -278,7 +278,9 @@ class LinglongYamlValidator:
         # Validate base field
         base_value = self.yaml_content.get("base")
         self._validate_id_version_field(
-            "base", base_value, result,
+            "base",
+            base_value,
+            result,
             default_id="org.deepin.base",
             default_version="25.2.2",
         )
@@ -286,7 +288,9 @@ class LinglongYamlValidator:
         # Validate runtime field
         runtime_value = self.yaml_content.get("runtime")
         self._validate_id_version_field(
-            "runtime", runtime_value, result,
+            "runtime",
+            runtime_value,
+            result,
             default_id="org.deepin.runtime.dtk",
             default_version="25.2.2",
         )
@@ -315,8 +319,7 @@ class LinglongYamlValidator:
             fix = f"{field_name}: {default_id}/{default_version}"
             result.add_fail(
                 field_name,
-                f"Required field '{field_name}' is missing. "
-                f"Suggested fix: {fix}",
+                f"Required field '{field_name}' is missing. Suggested fix: {fix}",
             )
             return
 
@@ -325,8 +328,7 @@ class LinglongYamlValidator:
             fix = f"{field_name}: {default_id}/{default_version}"
             result.add_fail(
                 field_name,
-                f"Required field '{field_name}' is empty. "
-                f"Suggested fix: {fix}",
+                f"Required field '{field_name}' is empty. Suggested fix: {fix}",
             )
             return
 
@@ -770,15 +772,15 @@ def main():
             print(json_output)
     else:
         # Human-readable output
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"linglong.yaml Validation Report")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
 
         # Handle error cases
         if "error" in results:
             print(f"Error: {results['error']}")
             print(f"Overall Status: ✗ FAILED")
-            print(f"\n{'='*60}")
+            print(f"\n{'=' * 60}")
             sys.exit(1)
 
         print(f"Input: {results.get('input_file', args.input)}")
@@ -801,7 +803,7 @@ def main():
                 for item in check_data["warnings"]:
                     print(f"    ⚠ {item['item']}: {item['message']}")
 
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
 
     # Exit with appropriate code
     sys.exit(0 if results["valid"] else 1)

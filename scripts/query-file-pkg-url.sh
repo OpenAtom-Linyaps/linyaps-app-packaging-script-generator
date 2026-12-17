@@ -6,7 +6,7 @@
 set -euo pipefail
 
 usage() {
-    cat <<EOF
+	cat <<EOF
 用法: $(basename "$0") -f <文件名>
       $(basename "$0") -p <包名>
 
@@ -23,59 +23,63 @@ usage() {
 EOF
 }
 
-[ $# -eq 0 ] && { usage; exit 1; }
-[[ "$1" == "-h" || "$1" == "--help" ]] && { usage; exit 0; }
+[ $# -eq 0 ] && {
+	usage; exit 1
+}
+[[ "$1" == "-h" || "$1" == "--help" ]] && {
+	usage; exit 0
+}
 
 mode=""
 value=""
 
 while [ $# -gt 0 ]; do
-    case "$1" in
-        -f|--file)
-            mode="file"
-            shift
-            value="${1:-}"
-            ;;
-        -p|--pkg)
-            mode="pkg"
-            shift
-            value="${1:-}"
-            ;;
-        *)
-            echo "[ERROR] 未知参数: $1" >&2
-            usage
-            exit 1
-            ;;
-    esac
-    shift
+	case "$1" in
+	-f | --file)
+		mode="file"
+		shift
+		value="${1:-}"
+		;;
+	-p | --pkg)
+		mode="pkg"
+		shift
+		value="${1:-}"
+		;;
+	*)
+		echo "[ERROR] 未知参数: $1" >&2
+		usage
+		exit 1
+		;;
+	esac
+	shift
 done
 
 if [ -z "$mode" ] || [ -z "$value" ]; then
-    usage
-    exit 1
+	usage
+	exit 1
 fi
 
 if [ "$mode" = "file" ]; then
-    file=$(basename "$value")
+	file=$(basename "$value")
 
-    mapfile -t pkgs < <(apt-file search -x "/${file}$" 2>/dev/null | cut -d: -f1 | sort -u)
+	mapfile -t pkgs < <(apt-file search -x "/${file}$" 2>/dev/null | cut -d: -f1 | sort -u)
 
-    if [ ${#pkgs[@]} -eq 0 ]; then
-        echo "[ERROR] 未找到包含文件 '$file' 的软件包" >&2
-        exit 1
-    fi
+	if [ ${#pkgs[@]} -eq 0 ]; then
+		echo "[ERROR] 未找到包含文件 '$file' 的软件包" >&2
+		exit 1
+	fi
 
-    for pkg in "${pkgs[@]}"; do
-        url=$(apt-get download --print-uris "$pkg" 2>/dev/null | awk -F"'" '{print $2}')
-        if [ -n "$url" ]; then
-            echo "$pkg  $url"
-        fi
-    done
+	for pkg in "${pkgs[@]}"; do
+		url=$(apt-get download --print-uris "$pkg" 2>/dev/null | awk -F"'" '{print $2}')
+		if [ -n "$url" ]; then
+			echo "$pkg  $url"
+		fi
+	done
 elif [ "$mode" = "pkg" ]; then
-    url=$(apt-get download --print-uris "$value" 2>/dev/null | awk -F"'" '{print $2}')
-    if [ -z "$url" ]; then
-        echo "[ERROR] 未找到软件包 '$value' 或获取 URL 失败" >&2
-        exit 1
-    fi
-    echo "$value  $url"
+	url=$(apt-get download --print-uris "$value" 2>/dev/null | awk -F"'" '{print $2}')
+	if [ -z "$url" ]; then
+		echo "[ERROR] 未找到软件包 '$value' 或获取 URL 失败" >&2
+		exit 1
+	fi
+	echo "$value  $url"
 fi
