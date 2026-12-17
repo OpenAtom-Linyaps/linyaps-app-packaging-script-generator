@@ -11,7 +11,7 @@
 #=============================================================================
 
 srcType=""
-templateVer="2026.12.17.1"
+templateVer="2026.12.17.2"
 
 set -x
 
@@ -41,6 +41,9 @@ build_extra_args="--skip-output-check"
 
 # 为 true 时跳过特殊路径文件名标准化（保留原始文件名，disable fallback）
 skip_special_paths="false"
+
+# 导出类型：uab（默认）| layer
+export_type="uab"
 
 # 入口解析結果（由 resolve_rel_binary / resolve_appimage_entry 寫入）
 exec_rel=""
@@ -148,6 +151,9 @@ init_global_data() {
 		--description)
 			description="$val"
 			;;
+		--export_type)
+			export_type="$val"
+			;;
 		esac
 	done
 
@@ -168,6 +174,15 @@ init_global_data() {
 		esac
 	fi
 	srcType="${src_type}"
+
+	# 導出類型校驗
+	case "${export_type}" in
+	uab | layer) ;;
+	*)
+		echo "錯誤: 不支援的 --export_type: ${export_type}（可用: uab|layer）" >&2
+		exit 1
+		;;
+	esac
 
 	# 支持禁用 runtime：--runtime_id= 為空 或 值為 "-" 時禁用 runtime
 	# 禁用後會同步刪除 linglong.yaml 中的 runtime 字段
@@ -1232,7 +1247,7 @@ run_postprocess() {
 	"${project_root}/scripts/disable_desktop_path_key.sh" "${build_tmp_dir}"
 }
 
-# 構建並導出 .layer
+# 構建並導出（export_type: uab 默認 | layer）
 build_and_export() {
 	ll-builder build ${build_extra_args}
 	local building_status=$?
@@ -1242,16 +1257,32 @@ build_and_export() {
 		echo "Building failed ! "
 		exit 1
 	fi
-	ll-builder export --no-develop --layer
 
-	## Check layers
-	local binary_layer
-	binary_layer=$(find "${build_tmp_dir}" -type f -name "*binary.layer")
-	if [ -z "${binary_layer}" ]; then
-		echo "Failed to build paks !"
-		exit 1
+	if [ "${export_type}" = "uab" ]; then
+		ll-builder export
+		local export_status=$?
+		if [ "${export_status}" != "0" ]; then
+			echo "Failed to export uab !"
+			exit 1
+		fi
+		local binary_uab
+		binary_uab=$(find "${build_tmp_dir}" -maxdepth 1 -type f -name "${ll_id}_${ll_version}_${linyaps_arch}_main.uab" | head -1)
+		if [ -z "${binary_uab}" ]; then
+			echo "Failed to build paks !"
+			exit 1
+		fi
+		mv "${binary_uab}" "${output_dir}"
 	else
-		mv "${binary_layer}" "${output_dir}"
+		ll-builder export --no-develop --layer
+		## Check layers
+		local binary_layer
+		binary_layer=$(find "${build_tmp_dir}" -type f -name "${ll_id}_${ll_version}_${linyaps_arch}_binary.layer" | head -1)
+		if [ -z "${binary_layer}" ]; then
+			echo "Failed to build paks !"
+			exit 1
+		else
+			mv "${binary_layer}" "${output_dir}"
+		fi
 	fi
 }
 

@@ -386,7 +386,7 @@ ls bins/
 2. **Wrapper 创建**：生成 wrapper 脚本处理原始目录结构
 3. **嵌套路径修复**：`validate_bin_nesting.sh` 修复 `binary/bin/bin/` 嵌套问题
 4. **非标准库软链修复**：`handle_special_paths.sh --phase=libfix` 为非标准目录及多架构子目录的 `.so` 创建软链（含 SONAME 补全）
-5. **玲珑构建**：`ll-builder build --skip-output-check` + `ll-builder export`
+5. **玲珑构建**：`ll-builder build` + `ll-builder export`（UAB）；layer 模式使用 `--export_type=layer` 导出 `--layer`
 
 ### handle_special_paths.sh（双模式综合脚本）
 

@@ -52,6 +52,7 @@ eval "$(bash "${skill_root}/scripts/parse_build_config.sh" config.json)"
     "linyaps_arch": "x86_64",
     "output_dir": "./output",
     "build_extra_args": "--skip-output-check",
+    "export_type": "uab",
     "nested_script": ""
   }
 }
@@ -76,6 +77,7 @@ eval "$(bash "${skill_root}/scripts/parse_build_config.sh" config.json)"
 | `linyaps_arch` | 目標架構（`x86_64` / `arm64` / `aarch64`） | ❌ | `x86_64` |
 | `output_dir` | 輸出目錄（默認 `${project_root}/bins`） | ❌ | `./output` |
 | `build_extra_args` | 原樣追加到 `ll-builder build`（默認 `--skip-output-check`） | ❌ | `--skip-output-check --skip-strip-symbols` |
+| `export_type` | 導出類型 `uab`/`layer`（默認 `uab`；`uab` 執行 `ll-builder export`，`layer` 執行 `--no-develop --layer`） | ❌ | `uab` |
 | `nested_script` | 嵌套腳本文件名（僅文件名，路徑自動拼接為 `${project_root}/<文件名>`），空值關閉 | ❌ | `my_launcher.sh` |
 | `skip_special_paths` | `true` 時跳過文件名標準化（僅 deb/tar 生效） | ❌ | `false` |
 
@@ -243,7 +245,7 @@ python3 "${skill_root}/../bin2linyaps.compat-testing/scripts/validate_linglong_y
 | Step 1–3 | 本 skill | 類型判定、解壓驗證、元數據提取、源碼包標記 |
 | Step 4–6 | 本 skill | 入口解析、Icon XDG 規範化、資源收集（只修 `Icon=`） |
 | Step 7–8 | 本 skill | 工程目錄生成、變量注入、生成後驗證 |
-| 構建時 | `pak_linyaps.sh` | 解壓（按 `src_type`）→ 路徑轉換 → 入口定位 → `analyze_entry_script.sh` 風險檢測 → wrapper 創建 → `command` / desktop `Exec` / base+runtime 注入 → desktop 去重 → 嵌套 bin/ 修復 → 缺失依賴解壓 → `.so` 軟鏈修復 → `ll-builder build` → `ll-builder export --no-develop --layer` |
+| 構建時 | `pak_linyaps.sh` | 解壓（按 `src_type`）→ 路徑轉換 → 入口定位 → `analyze_entry_script.sh` 風險檢測 → wrapper 創建 → `command` / desktop `Exec` / base+runtime 注入 → desktop 去重 → 嵌套 bin/ 修復 → 缺失依賴解壓 → `.so` 軟鏈修復 → `ll-builder build` → 默認 `ll-builder export`（UAB）；`--export_type=layer` 時 `ll-builder export --no-develop --layer` |
 
 ## pak_linyaps.sh 構建流程
 
@@ -261,7 +263,7 @@ main()
       ├─ update_desktop_exec()    # 兩優先級替換 + 風險參數過濾
       ├─ inject_base_runtime()    # sed 延遲注入 base/runtime
       ├─ run_postprocess()        # 去重、嵌套修復、缺失依賴、.so 軟鏈、標識文件、Path 鍵
-      └─ build_and_export()       # ll-builder build / export，移動 *.layer 到 output_dir
+     └─ build_and_export()       # ll-builder build / export，默認移動 *.uab（UAB），layer 模式移動 *binary.layer 到 output_dir
 ```
 
 ## 嵌套腳本支持（Nested Script）
@@ -281,7 +283,7 @@ main()
 1. **不要過度分析結構**：只需定位入口，路徑解析由 `pak_linyaps.sh` 處理。
 2. **Icon 嚴格驗證**：無有效 icon 時任務終止。
 3. **🚫 禁止干預 ll-builder 構建**：SKILL 層（Step 1–8）只負責資源收集與工程準備，不得在 SKILL 執行過程中調用 `ll-builder` 或修改構建流程。
-4. **`pak_linyaps.sh` 是完整構建腳本**：執行 `bash pak_linyaps.sh --src_path ... --package_id ...` 後自動完成解壓到 `.layer` 導出全流程。
+4. **`pak_linyaps.sh` 是完整構建腳本**：執行 `bash pak_linyaps.sh --src_path ... --package_id ...` 後自動完成解壓到導出（默認 `.uab`，`--export_type=layer` 導出 `.layer`）全流程。
 5. **構建環境隔離**：`build_tmp_dir` 為構建沙箱，完成後自動清理（`auto_clean` 非 `false` 時）。
 
 ## 依賴

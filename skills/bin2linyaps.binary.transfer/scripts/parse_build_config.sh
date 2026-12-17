@@ -41,6 +41,7 @@ declare -A OPTIONAL_FIELDS=(
 	["output_dir"]="./output"
 	["build_extra_args"]="--skip-output-check"
 	["nested_script"]=""
+	["export_type"]="uab"
 )
 
 # main 分組已知欄位
@@ -50,7 +51,7 @@ MAIN_KNOWN_FIELDS=("src_url" "appimage_file" "appimage_url" "src_type"
 # optional 分組已知欄位
 OPTIONAL_KNOWN_FIELDS=("binary_name" "app_version" "base_id" "base_version"
 	"runtime_id" "runtime_version" "linyaps_arch" "output_dir"
-	"build_extra_args" "nested_script")
+	"build_extra_args" "nested_script" "export_type")
 
 #=============================================================================
 # 輔助函數
@@ -94,6 +95,7 @@ optional（可選）：
   output_dir      - 輸出目錄（默認：./output）
   build_extra_args - 額外構建參數（默認：--skip-output-check）
   nested_script   - 嵌套腳本文件名（默認：空，關閉）
+  export_type     - 導出類型 uab|layer（默認：uab）
 
 輸出格式：key=value，每行一個，可直接 eval 載入。
 EOF
@@ -320,6 +322,14 @@ validate_field_values() {
 	description=$(jq -r '.main.description' "${json_file}")
 	if [[ "${description}" =~ ^[[:space:]]*$ ]]; then
 		log_error "description 不能為空或純空白"
+		exit 1
+	fi
+
+	# 驗證 export_type
+	local export_type
+	export_type=$(jq -r '.optional.export_type // empty' "${json_file}")
+	if [ -n "${export_type}" ] && [ "${export_type}" != "uab" ] && [ "${export_type}" != "layer" ]; then
+		log_error "export_type 不支援的值: ${export_type}（可用: uab|layer）"
 		exit 1
 	fi
 }

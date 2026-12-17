@@ -162,7 +162,7 @@ fi
 
 ##### 4.1.2 构建执行
 
-记录开始时间，用于后续 `.layer` 文件检测：
+记录开始时间，用于后续产物文件检测（`ll_id` 取 `linglong.yaml` 的 `package.id`，`ll_version` 取 `${build_tmp_dir}/linglong.yaml` 或工程目录 `linglong.yaml` 的 `version:` 值，`linyaps_arch` 取构建参数）：
 
 ```bash
 start_time=$(date +%s)
@@ -198,8 +198,9 @@ for attempt in 1 2; do
 done
 
 if [[ $build_rc -eq 0 ]]; then
-  layer_file=$(find <output_dir> -maxdepth 1 -name "*_binary.layer" -type f -newermt "@$start_time" 2>/dev/null | head -1)
-  if [[ -n "$layer_file" ]]; then
+  uab_file=$(find <output_dir> -maxdepth 1 -name "${ll_id}_${ll_version}_${linyaps_arch}_main.uab" -type f -newermt "@$start_time" 2>/dev/null | head -1)
+  layer_file=$(find <output_dir> -maxdepth 1 -name "${ll_id}_${ll_version}_${linyaps_arch}_binary.layer" -type f -newermt "@$start_time" 2>/dev/null | head -1)
+  if [[ -n "$uab_file" || -n "$layer_file" ]]; then
     build_verify="passed"
   else
     build_verify="failed"
@@ -258,13 +259,17 @@ fi
 
 **binary 分支（`build_tool == "pak_linyaps"`）**：
 
-LLM 读取 `linglong.yaml` 的 `command` 字段构造运行命令，从 `pak_linyaps` 的 `output_dir` 运行 layer。
+LLM 读取 `linglong.yaml` 的 `command` 字段构造运行命令，从 `pak_linyaps` 的 `output_dir` 运行产物：
 
 ```bash
 if [[ "$build_verify" == "passed" ]]; then
-  # LLM 从 linglong.yaml 读取 command 字段，构造运行命令
-  # 从 pak_linyaps 的 output_dir 运行 *_binary.layer
-  timeout 30 <run_command>
+  # 优先运行 .uab 产物（chmod +x 后直接执行）；否则按 layer 的 ll-builder run 方式运行
+  if [[ -n "$uab_file" ]]; then
+    chmod +x "$uab_file"
+    timeout 30 "$uab_file"
+  else
+    timeout 30 <run_command>
+  fi
   run_rc=$?
 
   # 退出码 0 = 正常退出（通过）；124 = timeout 触发但进程可能仍在运行（视为通过）

@@ -460,6 +460,177 @@ test_resolve_entry_target_appimage_apprun() {
 }
 
 #------------------------------------------------------------------------------
+# export_type 解析与 build_and_export 导出（uab 默認 | layer）
+#------------------------------------------------------------------------------
+test_export_type_default_and_parse() {
+	log_info "测试 export_type 默认值与参数解析..."
+
+	local def layer_out zip_out zip_rc
+	def=$(bash -c '
+        source "'"${TEMPLATE_FILE}"'" 2>/dev/null; set +x
+        init_global_data --src_path=/tmp/x.deb --output_dir=/tmp/out --linyaps_arch=x86_64
+        echo "RESULT:${export_type}"
+        rm -rf "${build_tmp_dir}"
+    ' 2>/dev/null)
+	if echo "$def" | grep -q "^RESULT:uab$"; then
+		pass "export_type 默认 uab"
+	else
+		fail "export_type 默认值" "uab" "$def"
+	fi
+
+	layer_out=$(bash -c '
+        source "'"${TEMPLATE_FILE}"'" 2>/dev/null; set +x
+        init_global_data --src_path=/tmp/x.deb --output_dir=/tmp/out --linyaps_arch=x86_64 --export_type=layer
+        echo "RESULT:${export_type}"
+        rm -rf "${build_tmp_dir}"
+    ' 2>/dev/null)
+	if echo "$layer_out" | grep -q "^RESULT:layer$"; then
+		pass "--export_type=layer 解析正确"
+	else
+		fail "--export_type=layer 解析" "layer" "$layer_out"
+	fi
+	zip_out=$(bash -c '
+        source "'"${TEMPLATE_FILE}"'" 2>/dev/null; set +x
+        init_global_data --src_path=/tmp/x.deb --output_dir=/tmp/out --linyaps_arch=x86_64 --export_type=zip
+    ' 2>&1)
+	zip_rc=$?
+	if [[ $zip_rc -ne 0 ]] && echo "$zip_out" | grep -q "不支援的 --export_type"; then
+		pass "非法 --export_type 报错"
+	else
+		fail "非法 --export_type 未报错" "exit!=0 且含 不支援的 --export_type" "rc=${zip_rc} out=${zip_out}"
+	fi
+}
+
+test_build_and_export_uab() {
+	log_info "测试 build_and_export 默认 UAB 导出..."
+
+	local out
+	out=$(bash -c '
+        source "'"${TEMPLATE_FILE}"'" 2>/dev/null; set +x
+        tmp=$(mktemp -d)
+        build_tmp_dir="$tmp/build"; output_dir="$tmp/out"
+        mkdir -p "$build_tmp_dir" "$output_dir"
+        ll_id=com.example.app; ll_version=1.0.0.0; linyaps_arch=x86_64
+        export_type=uab; build_extra_args="--skip-output-check --offline"
+        log="$tmp/calls.log"
+        ll-builder() {
+            echo "$*" >> "$log"
+            if [[ "$1" == "export" ]]; then
+                : > "$build_tmp_dir/com.example.app_1.0.0.0_x86_64_main.uab"
+                : > "$build_tmp_dir/other.app_1.0.0.0_x86_64_main.uab"
+                : > "$build_tmp_dir/com.example.app_9.9.9.9_x86_64_main.uab"
+                : > "$build_tmp_dir/com.example.app_1.0.0.0_arm64_main.uab"
+            fi
+        }
+        build_and_export
+        echo "CALLS:"; cat "$log"
+        echo "OUT:$(ls "$output_dir")"
+        echo "REMAIN:$(ls "$build_tmp_dir" | tr "\n" ",")"
+        rm -rf "$tmp"
+    ' 2>&1)
+
+	if echo "$out" | grep -q "^build --skip-output-check --offline$"; then
+		pass "UAB 构建保留 --skip-output-check 与其他参数"
+	else
+		fail "UAB 构建参数不正确" "build --skip-output-check --offline" "$out"
+	fi
+	if echo "$out" | grep -q "^export$"; then
+		pass "UAB 导出命令为 ll-builder export（无 --layer/--no-develop）"
+	else
+		fail "UAB 导出参数不正确" "export" "$out"
+	fi
+	if echo "$out" | grep -q "OUT:com.example.app_1.0.0.0_x86_64_main.uab"; then
+		pass "UAB 精确匹配产物移动到 output_dir"
+	else
+		fail "UAB 产物未移动到 output_dir" "com.example.app_1.0.0.0_x86_64_main.uab" "$out"
+	fi
+	if echo "$out" | grep -q "REMAIN:.*other.app_1.0.0.0_x86_64_main.uab" &&
+		echo "$out" | grep -q "REMAIN:.*com.example.app_9.9.9.9_x86_64_main.uab" &&
+		echo "$out" | grep -q "REMAIN:.*com.example.app_1.0.0.0_arm64_main.uab"; then
+		pass "非匹配诱饵产物保留在 build_tmp_dir"
+	else
+		fail "诱饵产物被误移" "三个诱饵留在 build_tmp_dir" "$out"
+	fi
+}
+
+test_build_and_export_uab_requires_full_match() {
+	log_info "测试 UAB 产物缺少完整匹配段时报错..."
+
+	local out rc
+	out=$(bash -c '
+        source "'"${TEMPLATE_FILE}"'" 2>/dev/null; set +x
+        tmp=$(mktemp -d)
+        build_tmp_dir="$tmp/build"; output_dir="$tmp/out"
+        mkdir -p "$build_tmp_dir" "$output_dir"
+        ll_id=com.example.app; ll_version=1.0.0.0; linyaps_arch=x86_64
+        export_type=uab; build_extra_args=""
+        ll-builder() {
+            if [[ "$1" == "export" ]]; then
+                : > "$build_tmp_dir/com.example.app_1.0.0.0_x86_64_binary.layer"
+                : > "$build_tmp_dir/com.example.app_1.0.0.0_arm64_main.uab"
+                : > "$build_tmp_dir/other.app_1.0.0.0_x86_64_main.uab"
+            fi
+        }
+        build_and_export
+        rc=$?
+        rm -rf "$tmp"
+        exit $rc
+    ' 2>&1)
+	rc=$?
+	if [[ $rc -ne 0 ]] && echo "$out" | grep -q "Failed to build paks"; then
+		pass "缺少完整匹配段的 UAB 产物被拒绝"
+	else
+		fail "缺少完整匹配段未拒绝" "exit!=0 且含 Failed to build paks" "rc=${rc} out=${out}"
+	fi
+}
+
+test_build_and_export_layer() {
+	log_info "测试 build_and_export layer 导出..."
+
+	local out
+	out=$(bash -c '
+        source "'"${TEMPLATE_FILE}"'" 2>/dev/null; set +x
+        tmp=$(mktemp -d)
+        build_tmp_dir="$tmp/build"; output_dir="$tmp/out"
+        mkdir -p "$build_tmp_dir" "$output_dir"
+        ll_id=com.example.app; ll_version=1.0.0.0; linyaps_arch=x86_64
+        export_type=layer; build_extra_args="--skip-output-check"
+        log="$tmp/calls.log"
+        ll-builder() {
+            echo "$*" >> "$log"
+            if [[ "$2" == "--layer" || "$1" == "export" ]]; then
+                : > "$build_tmp_dir/com.example.app_1.0.0.0_x86_64_binary.layer"
+                : > "$build_tmp_dir/other.app_1.0.0.0_x86_64_binary.layer"
+                : > "$build_tmp_dir/com.example.app_1.0.0.0_arm64_binary.layer"
+            fi
+        }
+        build_and_export
+        echo "CALLS:"; cat "$log"
+        echo "OUT:$(ls "$output_dir")"
+        echo "REMAIN:$(ls "$build_tmp_dir" | tr "\n" ",")"
+        rm -rf "$tmp"
+    ' 2>&1)
+
+	if echo "$out" | grep -q "^build --skip-output-check$"; then
+		pass "layer 构建参数保持 --skip-output-check"
+	else
+		fail "layer 构建参数不正确" "build --skip-output-check" "$out"
+	fi
+	if echo "$out" | grep -q "^export --no-develop --layer$"; then
+		pass "layer 导出命令为 ll-builder export --no-develop --layer"
+	else
+		fail "layer 导出参数不正确" "export --no-develop --layer" "$out"
+	fi
+	if echo "$out" | grep -q "OUT:com.example.app_1.0.0.0_x86_64_binary.layer" &&
+		echo "$out" | grep -q "REMAIN:.*other.app_1.0.0.0_x86_64_binary.layer" &&
+		echo "$out" | grep -q "REMAIN:.*com.example.app_1.0.0.0_arm64_binary.layer"; then
+		pass "layer 仅精确匹配 id+version+arch 的产物被移动"
+	else
+		fail "layer 产物匹配不正确" "精确匹配产物移出，诱饵保留" "$out"
+	fi
+}
+
+#------------------------------------------------------------------------------
 # 主函数
 #------------------------------------------------------------------------------
 main() {
@@ -480,6 +651,10 @@ main() {
 	test_init_global_data_aarch64
 	test_init_global_data_unsupported_arch
 	test_src_type_dispatch
+	test_export_type_default_and_parse
+	test_build_and_export_uab
+	test_build_and_export_uab_requires_full_match
+	test_build_and_export_layer
 	test_wrapper_name
 	test_resolve_entry_target_appimage
 	test_resolve_entry_target_appimage_apprun

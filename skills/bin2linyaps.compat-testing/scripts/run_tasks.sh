@@ -237,11 +237,21 @@ step3_build_test() {
 		end_time=$(date +%s)
 		local elapsed=$((end_time - start_time))
 
-		local layer_file
-		layer_file=$(find "$output_dir" -name "*.layer" -type f 2>/dev/null | head -1)
+		local output_file=""
+		local yaml_file="${task_build_tmp}/linglong.yaml"
+		local ll_version=""
+		if [[ -f "$yaml_file" ]]; then
+			ll_version=$(awk '/^[[:space:]]*version:/ {print $2; exit}' "$yaml_file" | tr -d "\"'")
+		fi
+		if [[ -n "$ll_version" ]]; then
+			output_file=$(find "$output_dir" -maxdepth 1 -name "${pkg_name}_${ll_version}_${arch}_main.uab" -type f 2>/dev/null | head -1)
+			if [[ -z "$output_file" ]]; then
+				output_file=$(find "$output_dir" -maxdepth 1 -name "${pkg_name}_${ll_version}_${arch}_binary.layer" -type f 2>/dev/null | head -1)
+			fi
+		fi
 
 		log_ok "步骤3 构建测试 通过 (耗时 ${elapsed}s)"
-		echo "{\"step\":\"build_test\",\"status\":\"passed\",\"duration_seconds\":${elapsed},\"output_layer\":\"${layer_file}\"}"
+		echo "{\"step\":\"build_test\",\"status\":\"passed\",\"duration_seconds\":${elapsed},\"output_file\":\"${output_file}\"}"
 		return 0
 	else
 		local end_time

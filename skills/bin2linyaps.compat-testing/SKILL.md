@@ -15,7 +15,7 @@ user-invocable: false
 
 1. **YAML 校验** — `validate_linglong_yaml.py` 验证 `linglong.yaml` 语法、必需字段、version 格式
 2. **结构校验** — `common-data-verify.py` 验证 desktop/icon 目录结构合规性
-3. **构建测试** — 通过 `pak_linyaps.sh` 执行构建，验证输出 `.layer` 文件
+3. **构建测试** — 通过 `pak_linyaps.sh` 执行构建，验证输出 `.uab` 文件（`--export_type=layer` 时为 `.layer`）
 4. **兼容性检测** — 优先 CompatChecker Python API，备用 `ll-builder run`
 5. **报告合并** — 汇总前 4 步结果，生成每任务 JSON 报告 + 全局统计
 
@@ -75,7 +75,7 @@ bash skills/bin2linyaps.compat-testing/scripts/run_tasks.sh <task.json>
 |------|------|-----------|------|
 | 1 | YAML 校验 | `validate_linglong_yaml.py --input linglong.yaml --exec-name ... --json` | `reports/<pkg>/yaml_validation.json` |
 | 2 | 结构校验 | `common-data-verify.py templates/files_res --json` | `reports/<pkg>/structure_validation.json` |
-| 3 | 构建测试 | `pak_linyaps.sh --linyaps_arch=... --origin_version=... --src_path=...` | `reports/<pkg>/build.log` + `.layer` |
+| 3 | 构建测试 | `pak_linyaps.sh --linyaps_arch=... --origin_version=... --src_path=...` | `reports/<pkg>/build.log` + `.uab`（默认） |
 | 4 | 兼容检测 | CompatChecker API / `ll-builder run` | `reports/<pkg>/compat_result.json` |
 | 5 | 报告合并 | 汇总前 4 步 JSON | `reports/<pkg>/report.json` + `reports/summary.json` |
 
@@ -132,7 +132,7 @@ print(f'Status: {\"passed\" if success else \"failed\"}, Message: {message}')
   "tests": {
     "yaml_validation": { "step": "yaml_validation", "status": "passed" },
     "structure_validation": { "step": "structure_validation", "status": "passed" },
-    "build_test": { "step": "build_test", "status": "passed", "duration_seconds": 45, "output_layer": "output/com.example.app-binary.layer" },
+    "build_test": { "step": "build_test", "status": "passed", "duration_seconds": 45, "output_file": "output/com.example.app_1.0.0.0_x86_64_main.uab" },
     "compat_check": { "step": "compat_check", "status": "passed", "exit_code": 124 }
   },
   "errors": [],

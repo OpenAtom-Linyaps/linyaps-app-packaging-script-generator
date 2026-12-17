@@ -142,6 +142,7 @@ bash CI_ll_com.example.app/pak_linyaps.sh \
 | `linyaps_arch` | 目标架构 | `x86_64` |
 | `output_dir` | 输出目录 | `./output` |
 | `build_extra_args` | 追加到 `ll-builder build` | `--skip-output-check` |
+| `export_type` | 导出类型 `uab`/`layer` | `uab` |
 | `nested_script` | 嵌套脚本文件名（空值关闭） | `""` |
 
 ## 类型差异
@@ -179,7 +180,7 @@ bash CI_ll_com.example.app/pak_linyaps.sh \
 
 ### 阶段 5：构建与验证
 1. `validate_pak_script.sh` + `validate_linglong_yaml.py`
-2. `ll-builder build` → `ll-builder export --no-develop --layer`
+2. `ll-builder build` → 默认 `ll-builder export`（UAB）；layer 模式 `ll-builder export --no-develop --layer`
 
 ## 示例
 
