@@ -8,7 +8,7 @@
 #
 # 选项:
 #   --projects_root=<path>   项目根目录 (默认: ./projects)
-#   --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.deb.project-gen/templates)
+#   --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.binary.transfer/templates)
 #   --config=<config.json>   JSON 配置文件 (仅含 global 部分)
 #   --output=<file.json>     输出 JSON 文件 (默认: /tmp/linyaps_tasks_<timestamp>.json)
 #   --dry-run                仅生成项目结构，不执行打包
@@ -28,22 +28,22 @@ YELLOW='\033[1;33m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
-log_info()  { echo -e "${CYAN}[INFO]${NC} $*"; }
-log_ok()    { echo -e "${GREEN}[OK]${NC} $*"; }
-log_warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
-log_err()   { echo -e "${RED}[ERROR]${NC} $*"; }
+log_info() { echo -e "${CYAN}[INFO]${NC} $*"; }
+log_ok() { echo -e "${GREEN}[OK]${NC} $*"; }
+log_warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
+log_err() { echo -e "${RED}[ERROR]${NC} $*"; }
 
 # ============================================================
 # 默认配置
 # ============================================================
 DEFAULT_PROJECTS_ROOT="./projects"
-DEFAULT_TEMPLATE_DIR="${WORKSPACE_ROOT}/skills/bin2linyaps.deb.project-gen/templates"
+DEFAULT_TEMPLATE_DIR="${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/templates"
 
 # ============================================================
 # 使用说明
 # ============================================================
 show_help() {
-    cat <<'HELP'
+	cat <<'HELP'
 批量初始化玲珑打包工程
 
 用法:
@@ -57,7 +57,7 @@ CSV 字段映射:
 
 选项:
   --projects_root=<path>   项目根目录 (默认: ./projects)
-  --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.deb.project-gen/templates)
+  --template-dir=<path>    模板目录 (默认: skills/bin2linyaps.binary.transfer/templates)
   --config=<config.json>   JSON 配置文件 (仅含 global 部分)
   --output=<file.json>     输出 JSON 文件 (默认: /tmp/linyaps_tasks_<timestamp>.json)
   --dry-run                仅生成项目结构，不执行打包
@@ -89,115 +89,115 @@ OUTPUT_JSON=""
 DRY_RUN=false
 
 parse_args() {
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            --help|-h)
-                show_help
-                exit 0
-                ;;
-            --projects_root=*)
-                PROJECTS_ROOT="${1#*=}"
-                ;;
-            --template-dir=*)
-                TEMPLATE_DIR="${1#*=}"
-                ;;
-            --config=*)
-                CONFIG_FILE="${1#*=}"
-                ;;
-            --output=*)
-                OUTPUT_JSON="${1#*=}"
-                ;;
-            --dry-run)
-                DRY_RUN=true
-                ;;
-            -*)
-                log_err "未知选项: $1"
-                show_help
-                exit 1
-                ;;
-            *)
-                if [[ -z "$INPUT_FILE" ]]; then
-                    INPUT_FILE="$1"
-                else
-                    log_err "过多参数: $1"
-                    show_help
-                    exit 1
-                fi
-                ;;
-        esac
-        shift
-    done
+	while [[ $# -gt 0 ]]; do
+		case "$1" in
+		--help | -h)
+			show_help
+			exit 0
+			;;
+		--projects_root=*)
+			PROJECTS_ROOT="${1#*=}"
+			;;
+		--template-dir=*)
+			TEMPLATE_DIR="${1#*=}"
+			;;
+		--config=*)
+			CONFIG_FILE="${1#*=}"
+			;;
+		--output=*)
+			OUTPUT_JSON="${1#*=}"
+			;;
+		--dry-run)
+			DRY_RUN=true
+			;;
+		-*)
+			log_err "未知选项: $1"
+			show_help
+			exit 1
+			;;
+		*)
+			if [[ -z "$INPUT_FILE" ]]; then
+				INPUT_FILE="$1"
+			else
+				log_err "过多参数: $1"
+				show_help
+				exit 1
+			fi
+			;;
+		esac
+		shift
+	done
 
-    if [[ -z "$INPUT_FILE" ]]; then
-        log_err "缺少输入文件"
-        show_help
-        exit 1
-    fi
+	if [[ -z "$INPUT_FILE" ]]; then
+		log_err "缺少输入文件"
+		show_help
+		exit 1
+	fi
 
-    if [[ ! -f "$INPUT_FILE" ]]; then
-        log_err "文件不存在: $INPUT_FILE"
-        exit 1
-    fi
+	if [[ ! -f "$INPUT_FILE" ]]; then
+		log_err "文件不存在: $INPUT_FILE"
+		exit 1
+	fi
 }
 
 # ============================================================
 # 检测文件类型
 # ============================================================
 detect_file_type() {
-    local file="$1"
-    local ext="${file##*.}"
-    case "${ext,,}" in
-        csv)  echo "csv" ;;
-        json) echo "json" ;;
-        *)
-            # 尝试从内容检测
-            local first_line
-            first_line=$(head -1 "$file" | tr -d '[:space:]')
-            if [[ "$first_line" == "{"* ]]; then
-                echo "json"
-            else
-                echo "csv"
-            fi
-            ;;
-    esac
+	local file="$1"
+	local ext="${file##*.}"
+	case "${ext,,}" in
+	csv) echo "csv" ;;
+	json) echo "json" ;;
+	*)
+		# 尝试从内容检测
+		local first_line
+		first_line=$(head -1 "$file" | tr -d '[:space:]')
+		if [[ "$first_line" == "{"* ]]; then
+			echo "json"
+		else
+			echo "csv"
+		fi
+		;;
+	esac
 }
 
 # ============================================================
 # 从 JSON 配置文件读取 global 设定
 # ============================================================
 load_config() {
-    local config_file="$1"
-    if [[ ! -f "$config_file" ]]; then
-        log_err "配置文件不存在: $config_file"
-        exit 1
-    fi
+	local config_file="$1"
+	if [[ ! -f "$config_file" ]]; then
+		log_err "配置文件不存在: $config_file"
+		exit 1
+	fi
 
-    local result
-    result=$(python3 -c "
+	local result
+	result=$(python3 -c "
 import json, sys
 with open(sys.argv[1]) as f:
     data = json.load(f)
 g = data.get('global', {})
 print('PROJECTS_ROOT=' + json.dumps(g.get('projects_root', '')))
 " "$config_file" 2>/dev/null) || {
-        log_err "配置文件格式错误: $config_file"
-        exit 1
-    }
+		log_err "配置文件格式错误: $config_file"
+		exit 1
+	}
 
-    eval "$result"
+	eval "$result"
 
-    # 仅在配置文件有值时覆盖默认值
-    [[ -n "$PROJECTS_ROOT" && "$PROJECTS_ROOT" != '""' ]] || PROJECTS_ROOT="$DEFAULT_PROJECTS_ROOT"
+	# 仅在配置文件有值时覆盖默认值
+	[[ -n "$PROJECTS_ROOT" && "$PROJECTS_ROOT" != '""' ]] || PROJECTS_ROOT="$DEFAULT_PROJECTS_ROOT"
 }
 
 # ============================================================
 # CSV 转 JSON
 # ============================================================
 csv_to_json() {
-    local csv_file="$1"
-    local projects_root="$2"
+	local csv_file="$1"
+	local projects_root="$2"
 
-    python3 -c "
+	python3 -c "
 import csv, json, sys
 
 csv_file = sys.argv[1]
@@ -285,190 +285,208 @@ print(json.dumps(result, indent=2, ensure_ascii=False))
 # 直接传递 JSON 任务文件
 # ============================================================
 pass_through_json() {
-    local json_file="$1"
-    log_info "检测到 JSON 格式，直接读取任务"
-    cat "$json_file"
+	local json_file="$1"
+	log_info "检测到 JSON 格式，直接读取任务"
+	cat "$json_file"
 }
 
 # ============================================================
 # 创建项目目录结构
 # ============================================================
 create_project_structure() {
-    local pkg_name="$1"
-    local arch="$2"
-    local orig_version="$3"
-    local src_url="$4"
-    local projects_root="$5"
-    local template_dir="$6"
+	local pkg_name="$1"
+	local arch="$2"
+	local orig_version="$3"
+	local src_url="$4"
+	local projects_root="$5"
+	local template_dir="$6"
 
-    local project_dir="${projects_root}/CI_ll_${pkg_name}"
+	local project_dir="${projects_root}/CI_ll_${pkg_name}"
 
-    log_info "创建项目目录: $project_dir"
+	log_info "创建项目目录: $project_dir"
 
-    # 创建目录结构
-    mkdir -p "${project_dir}/templates/files_res"
-    mkdir -p "${project_dir}/scripts"
-    mkdir -p "${project_dir}/config"
+	# 创建目录结构
+	mkdir -p "${project_dir}/templates/files_res"
+	mkdir -p "${project_dir}/scripts"
+	mkdir -p "${project_dir}/config"
 
-    # 拷贝辅助脚本（规范源位于 skills/bin2linyaps.deb.project-gen/scripts/）
-    # pak_linyaps.sh 引用的全部可部署脚本在此统一复制，避免缺失导致构建失败
-    local deployable_scripts=(
-        "handle_special_paths.sh" "dedup_desktop_files.sh"
-        "validate_bin_nesting.sh" "analyze_entry_script.sh"
-        "download_missing_deps.sh"
-    )
-    for s in "${deployable_scripts[@]}"; do
-        if [[ -f "${WORKSPACE_ROOT}/skills/bin2linyaps.deb.project-gen/scripts/${s}" ]]; then
-            cp "${WORKSPACE_ROOT}/skills/bin2linyaps.deb.project-gen/scripts/${s}" "${project_dir}/scripts/"
-            chmod +x "${project_dir}/scripts/${s}"
-        fi
-    done
+	# 拷贝辅助脚本（规范源位于 skills/bin2linyaps.binary.transfer/scripts/）
+	# 全量复制 *.sh，禁止维护硬编码清单，避免脚本漂移导致构建缺失
+	local script_src="${WORKSPACE_ROOT}/skills/bin2linyaps.binary.transfer/scripts"
+	local copied=0
+	local s
+	for s in "${script_src}"/*.sh; do
+		[[ -e "${s}" ]] || continue
+		cp "${s}" "${project_dir}/scripts/"
+		chmod +x "${project_dir}/scripts/$(basename "${s}")"
+		copied=$((copied + 1))
+	done
+	if [[ "${copied}" -eq 0 ]]; then
+		log_err "规范脚本目录无 *.sh 文件: ${script_src}"
+		return 1
+	fi
 
-    # 拷贝白名单配置文件（单一来源：skills/config/）
-    if [[ -f "${WORKSPACE_ROOT}/skills/config/base_runtime_whitelist.conf" ]]; then
-        cp "${WORKSPACE_ROOT}/skills/config/base_runtime_whitelist.conf" "${project_dir}/config/"
-        log_info "已拷贝全局白名单配置到工程目录"
-    fi
+	# 拷贝 files_res 骨架（构建目录初始化需要该目录存在）
+	if [[ -d "${template_dir}/files_res" ]]; then
+		cp -rf "${template_dir}/files_res" "${project_dir}/templates/"
+		log_info "已拷贝 files_res 骨架到工程目录"
+	fi
 
-    # 生成 linglong.yaml
-    generate_linglong_yaml "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir"
+	# 拷贝白名单配置文件（单一来源：skills/config/）
+	if [[ -f "${WORKSPACE_ROOT}/skills/config/base_runtime_whitelist.conf" ]]; then
+		cp "${WORKSPACE_ROOT}/skills/config/base_runtime_whitelist.conf" "${project_dir}/config/"
+		log_info "已拷贝全局白名单配置到工程目录"
+	fi
 
-    # 生成 pak_linyaps.sh
-    generate_pak_linyaps "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir"
+	# 生成 linglong.yaml
+	generate_linglong_yaml "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir"
 
-    log_ok "项目创建完成: $project_dir"
+	# 生成 pak_linyaps.sh（含 ll_id 与 src_type 注入）
+	generate_pak_linyaps "$pkg_name" "$arch" "$orig_version" "$project_dir" "$template_dir" "$src_url"
+
+	log_ok "项目创建完成: $project_dir"
 }
 
 # ============================================================
 # 生成 linglong.yaml
 # ============================================================
 generate_linglong_yaml() {
-    local pkg_name="$1"
-    local arch="$2"
-    local orig_version="$3"
-    local project_dir="$4"
-    local template_dir="$5"
+	local pkg_name="$1"
+	local arch="$2"
+	local orig_version="$3"
+	local project_dir="$4"
+	local template_dir="$5"
 
-    local template_file="${template_dir}/linglong.yaml"
-    local output_file="${project_dir}/linglong.yaml"
+	local template_file="${template_dir}/linglong.yaml"
+	local output_file="${project_dir}/templates/linglong.yaml"
 
-    if [[ ! -f "$template_file" ]]; then
-        log_warn "模板文件不存在: $template_file，跳过 linglong.yaml 生成"
-        return
-    fi
+	if [[ ! -f "$template_file" ]]; then
+		log_warn "模板文件不存在: $template_file，跳过 linglong.yaml 生成"
+		return
+	fi
 
-    # 使用模板生成 linglong.yaml
-    sed -e "s|\${package_id}|${pkg_name}|g" \
-        -e "s|\${app_name}|${pkg_name}|g" \
-        -e "s|\${ll_version}|${orig_version}|g" \
-        -e "s|\${linyaps_arch}|${arch}|g" \
-        -e "s|\${ll_architecture}|${arch}|g" \
-        "$template_file" > "$output_file"
+	# 使用模板生成 linglong.yaml
+	sed -e "s|\${package_id}|${pkg_name}|g" \
+		-e "s|\${app_name}|${pkg_name}|g" \
+		-e "s|\${ll_version}|${orig_version}|g" \
+		-e "s|\${linyaps_arch}|${arch}|g" \
+		-e "s|\${ll_architecture}|${arch}|g" \
+		"$template_file" >"$output_file"
 
-    log_info "已生成: $output_file"
+	log_info "已生成: $output_file"
 }
 
 # ============================================================
 # 生成 pak_linyaps.sh
 # ============================================================
 generate_pak_linyaps() {
-    local pkg_name="$1"
-    local arch="$2"
-    local orig_version="$3"
-    local project_dir="$4"
-    local template_dir="$5"
+	local pkg_name="$1"
+	local arch="$2"
+	local orig_version="$3"
+	local project_dir="$4"
+	local template_dir="$5"
+	local src_url="${6:-}"
 
-    local template_file="${template_dir}/pak_linyaps.sh"
-    local output_file="${project_dir}/pak_linyaps.sh"
+	local template_file="${template_dir}/pak_linyaps.sh"
+	local output_file="${project_dir}/pak_linyaps.sh"
 
-    if [[ ! -f "$template_file" ]]; then
-        log_warn "模板文件不存在: $template_file，跳过 pak_linyaps.sh 生成"
-        return
-    fi
+	if [[ ! -f "$template_file" ]]; then
+		log_warn "模板文件不存在: $template_file，跳过 pak_linyaps.sh 生成"
+		return
+	fi
 
-    # 拷贝模板脚本
-    cp "$template_file" "$output_file"
-    chmod +x "$output_file"
+	# 拷贝模板脚本
+	cp "$template_file" "$output_file"
+	chmod +x "$output_file"
 
-    # 写入 ll_id（新版本 pak_linyaps 通过变量生成 linglong.yaml 的 id）
-    # 将模板中的 ll_id="" 替换为实际包名，避免构建时因 ll_id 为空而失败
-    sed -i 's/^[[:space:]]*ll_id=""/ll_id="'"${pkg_name}"'"/' "$output_file"
+	# 写入 ll_id（新版本 pak_linyaps 通过变量生成 linglong.yaml 的 id）
+	# 将模板中的 ll_id="" 替换为实际包名，避免构建时因 ll_id 为空而失败
+	sed -i 's/^[[:space:]]*ll_id=""/ll_id="'"${pkg_name}"'"/' "$output_file"
 
-    log_info "已生成: $output_file"
+	# 写入 src_type（按 src_url 后缀推断，与 pak_linyaps.sh 的 resolve_src_type 保持一致）
+	local src_type="tar"
+	case "$(printf '%s' "${src_url}" | tr '[:upper:]' '[:lower:]')" in
+	*.deb) src_type="deb" ;;
+	*.appimage) src_type="appimage" ;;
+	esac
+	sed -i 's/^[[:space:]]*src_type=""/src_type="'"${src_type}"'"/' "$output_file"
+	log_info "已注入 src_type=${src_type}"
+
+	log_info "已生成: $output_file"
 }
 
 # ============================================================
 # 主流程
 # ============================================================
 main() {
-    parse_args "$@"
+	parse_args "$@"
 
-    # 检测文件类型
-    local file_type
-    file_type=$(detect_file_type "$INPUT_FILE")
-    log_info "文件类型: $file_type"
-    log_info "输入文件: $INPUT_FILE"
+	# 检测文件类型
+	local file_type
+	file_type=$(detect_file_type "$INPUT_FILE")
+	log_info "文件类型: $file_type"
+	log_info "输入文件: $INPUT_FILE"
 
-    # 如果指定了配置文件，加载配置
-    if [[ -n "$CONFIG_FILE" ]]; then
-        log_info "加载配置文件: $CONFIG_FILE"
-        load_config "$CONFIG_FILE"
-    fi
+	# 如果指定了配置文件，加载配置
+	if [[ -n "$CONFIG_FILE" ]]; then
+		log_info "加载配置文件: $CONFIG_FILE"
+		load_config "$CONFIG_FILE"
+	fi
 
-    log_info "配置:"
-    log_info "  projects_root: $PROJECTS_ROOT"
-    log_info "  template_dir:  $TEMPLATE_DIR"
+	log_info "配置:"
+	log_info "  projects_root: $PROJECTS_ROOT"
+	log_info "  template_dir:  $TEMPLATE_DIR"
 
-    # 检查模板目录
-    if [[ ! -d "$TEMPLATE_DIR" ]]; then
-        log_err "模板目录不存在: $TEMPLATE_DIR"
-        exit 1
-    fi
+	# 检查模板目录
+	if [[ ! -d "$TEMPLATE_DIR" ]]; then
+		log_err "模板目录不存在: $TEMPLATE_DIR"
+		exit 1
+	fi
 
-    # 解析输入文件
-    local json_content
-    if [[ "$file_type" == "json" ]]; then
-        json_content=$(pass_through_json "$INPUT_FILE")
-    else
-        # CSV 转 JSON
-        log_info "解析 CSV 文件..."
-        json_content=$(csv_to_json "$INPUT_FILE" "$PROJECTS_ROOT") || {
-            log_err "CSV 解析失败"
-            exit 1
-        }
-    fi
+	# 解析输入文件
+	local json_content
+	if [[ "$file_type" == "json" ]]; then
+		json_content=$(pass_through_json "$INPUT_FILE")
+	else
+		# CSV 转 JSON
+		log_info "解析 CSV 文件..."
+		json_content=$(csv_to_json "$INPUT_FILE" "$PROJECTS_ROOT") || {
+			log_err "CSV 解析失败"
+			exit 1
+		}
+	fi
 
-    # 统计任务数
-    local task_count
-    task_count=$(echo "$json_content" | python3 -c "import json,sys; print(len(json.load(sys.stdin).get('tasks',[])))")
-    log_ok "解析完成，共 $task_count 个任务"
+	# 统计任务数
+	local task_count
+	task_count=$(echo "$json_content" | python3 -c "import json,sys; print(len(json.load(sys.stdin).get('tasks',[])))")
+	log_ok "解析完成，共 $task_count 个任务"
 
-    # 确定输出文件路径
-    if [[ -z "$OUTPUT_JSON" ]]; then
-        local timestamp
-        timestamp=$(date +%Y%m%d%H%M%S)
-        OUTPUT_JSON="/tmp/linyaps_tasks_${timestamp}.json"
-    fi
+	# 确定输出文件路径
+	if [[ -z "$OUTPUT_JSON" ]]; then
+		local timestamp
+		timestamp=$(date +%Y%m%d%H%M%S)
+		OUTPUT_JSON="/tmp/linyaps_tasks_${timestamp}.json"
+	fi
 
-    # 写入 JSON 文件
-    echo "$json_content" > "$OUTPUT_JSON"
-    log_ok "已生成 JSON 文件: $OUTPUT_JSON"
+	# 写入 JSON 文件
+	echo "$json_content" >"$OUTPUT_JSON"
+	log_ok "已生成 JSON 文件: $OUTPUT_JSON"
 
-    # dry-run 模式：仅输出 JSON 内容
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "=== dry-run 模式：生成的 JSON 内容 ==="
-        echo "$json_content"
-        return
-    fi
+	# dry-run 模式：仅输出 JSON 内容
+	if [[ "$DRY_RUN" == "true" ]]; then
+		log_info "=== dry-run 模式：生成的 JSON 内容 ==="
+		echo "$json_content"
+		return
+	fi
 
-    # 创建项目目录
-    log_info "开始创建项目目录..."
+	# 创建项目目录
+	log_info "开始创建项目目录..."
 
-    local success_count=0
-    local fail_count=0
+	local success_count=0
+	local fail_count=0
 
-    # 使用 python 解析 JSON 并创建项目
-    python3 -c "
+	# 使用 python 解析 JSON 并创建项目
+	python3 -c "
 import json, sys
 
 with open(sys.argv[1]) as f:
@@ -489,20 +507,20 @@ for i, task in enumerate(tasks):
 
     print(f'{pkg_name}|{arch}|{orig_version}|{src_url}')
 " "$OUTPUT_JSON" | while IFS='|' read -r pkg_name arch orig_version src_url; do
-        # 创建项目
-        if create_project_structure "$pkg_name" "$arch" "$orig_version" "$src_url" "$PROJECTS_ROOT" "$TEMPLATE_DIR"; then
-            success_count=$((success_count + 1))
-        else
-            fail_count=$((fail_count + 1))
-        fi
-    done
+		# 创建项目
+		if create_project_structure "$pkg_name" "$arch" "$orig_version" "$src_url" "$PROJECTS_ROOT" "$TEMPLATE_DIR"; then
+			success_count=$((success_count + 1))
+		else
+			fail_count=$((fail_count + 1))
+		fi
+	done
 
-    # 输出结果统计
-    echo ""
-    log_info "=========================================="
-    log_info "批量初始化完成"
-    log_info "=========================================="
-    log_ok "所有项目初始化完成！"
+	# 输出结果统计
+	echo ""
+	log_info "=========================================="
+	log_info "批量初始化完成"
+	log_info "=========================================="
+	log_ok "所有项目初始化完成！"
 }
 
 main "$@"

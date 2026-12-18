@@ -2,10 +2,10 @@
 
 ## 调用点
 
-`pak_linyaps.sh` 的 `build_pak()` 函数在三个模板中包含完全相同的调用块：
+`pak_linyaps.sh` 的 `run_postprocess()` 函数（由 `build_pak()` 调用）包含该调用块：
 
 ```bash
-# pak_linyaps.sh build_pak() — deb.project-gen L1039-1048 / appimage.transfer L793-802 / tar.transfer L973-982
+# skills/bin2linyaps.binary.transfer/templates/pak_linyaps.sh — run_postprocess()
 if [ -f "${project_root}/missing_deps_urls.conf" ]; then
     echo "檢測到缺失依賴配置 (missing_deps_urls.conf)，執行下載解壓..."
     if "${project_root}/scripts/download_missing_deps.sh" "${binary_dir}"; then
@@ -17,11 +17,11 @@ else
     echo "未檢測到缺失依賴配置 (missing_deps_urls.conf)，跳過"
 fi
 
-# 之后立即执行 .so 软链修复（deb.project-gen L1053 / appimage.transfer L807 / tar.transfer L987）
+# 之后立即执行 .so 软链修复
 "${project_root}/scripts/handle_special_paths.sh" --phase=libfix "${binary_dir}"
 ```
 
-三个模板（`deb.project-gen` / `appimage.transfer` / `tar.transfer`）的调用块完全相同，仅行号不同。
+合并后由单一模板 `skills/bin2linyaps.binary.transfer/templates/pak_linyaps.sh` 承载，deb / tar / AppImage 三类型共用同一调用块。
 
 ## 非阻塞语义
 
@@ -61,6 +61,7 @@ bash scripts/download_missing_deps.sh <target_dir> # 指定目标目录
 
 ## 写入门禁（constraints §5）
 
-`fetch_missing_deps.sh` L114-133 实现 `bin2linyaps.constraints` §5 的 `apt-cache show` 核验门禁：`apt-file` 搜索到的包名在追加进 `buildext.apt.depends` 前必须逐包通过 `apt-cache show` 核验（以 stdout 出现 `Package:` 为准）；不存在的包一律剔除，禁止写入 `depends`。
+`fetch_missing_deps.sh` 实现 `bin2linyaps.constraints` §5 的 `apt-cache show` 核验门禁：`apt-file` 搜索到的包名，以及 `--deb-url` 文件名解析出的包名，在追加进 `buildext.apt.depends` 前必须逐包通过 `apt-cache show` 核验（以 stdout 出现 `Package:` 为准）；不存在的包一律剔除，禁止写入 `depends`（显式 URL 仍保留到 `missing_deps_urls.conf`）。deb URL 唯一落盘位置为 `<project_dir>/missing_deps_urls.conf`，禁止写入 `linglong.yaml`。
 
 详见 [bin2linyaps.constraints §5 依赖核验](../../bin2linyaps.constraints/SKILL.md)。
+

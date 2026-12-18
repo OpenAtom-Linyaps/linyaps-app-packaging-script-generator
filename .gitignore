@@ -1,2 +1,7 @@
 # OpenCode discovery 目錄（符號連結，非源文件）
 .opencode/
+
+# 示例目录（本地参考，不纳入版本控制）
+examples/
+
+.cache/

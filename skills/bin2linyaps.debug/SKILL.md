@@ -54,7 +54,7 @@ user-invocable: false
 | `bin2linyaps.validate-structure` | `skills/bin2linyaps.validate-structure/` | 项目结构验证（`validate_project_structure.sh --json`） |
 | `bin2linyaps.fix` | `skills/bin2linyaps.fix/` | 修复结构验证问题（package_id、yaml 格式、base/runtime、desktop、图标、二进制权限） |
 | `bin2linyaps.compat-testing` | `skills/bin2linyaps.compat-testing/` | YAML 校验（`validate_linglong_yaml.py`） |
-| `bin2linyaps.external-missing-deps-fetch` | `skills/bin2linyaps.external-missing-deps-fetch/` | 缺失动态库依赖分析 + apt-file 反查 + buildext.apt.depends 追加 + missing_deps_urls.conf 生成 |
+| `bin2linyaps.external-missing-deps-fetch` | `skills/bin2linyaps.external-missing-deps-fetch/` | 缺失动态库依赖分析 + apt-file 反查 + 经核验包名追加 `buildext.apt.depends` + 全部 deb URL 生成 `missing_deps_urls.conf`；支持 `--deb-url` 直接补充外部库/第三方库 deb URL |
 | `bin2linyaps.git-cleanup` | `skills/bin2linyaps.git-cleanup/` | Git 提交前缓存清理 + pre-commit 守卫 |
 
 ## 工作流程（五阶段）
@@ -81,11 +81,12 @@ ll-builder extract <layer_path> <workdir>
      - 检查 `build_tmp_dir` 下是否有 `missing_deps.json`/`missing_deps.csv`
      - 检查 `<workdir>/files/` 下 ELF 二进制的 `ldd` 输出是否有 `not found`
      - 检查 `problem_desc` 是否含 `cannot open shared object file` / `No such file or directory`（`.so` 相关）
+     - 检查 `problem_desc` 或用户输入是否包含外部库/第三方库/缺失 `.so` 的 deb 下载 URL（`http(s)://...*.deb`）或“补充外部库 deb URL”诉求
    - **common res 缺失**：`share/applications/*.desktop`、`share/icons/hicolor/**`、`share/metainfo|appdata`、`share/locale`
    - **buildext 依赖缺失/多余**
 3. 分类缺失动态库：
    - **可作为 runtime-depends**：标准 apt 包提供的 `.so`（如 `libgtk-3.so.0` → `libgtk-3-0`）→ 交由 `bin2linyaps.fix`
-   - **不可作为 runtime-depends**：非标准包、私有 `.so`、第三方库 → **交由 `bin2linyaps.external-missing-deps-fetch`**
+   - **不可作为 runtime-depends**：非标准包、私有 `.so`、第三方库，或 `problem_desc`/用户输入给出外部库/第三方库 deb 下载 URL → **交由 `bin2linyaps.external-missing-deps-fetch`**（有显式 URL 时追加 `--deb-url=<url>...`）
 4. 输出结构化诊断清单（含问题类型 + 定位 + 依据 + 修复调度）
 
 ### 阶段三 · 修复（调用具体内部 skills）
@@ -95,8 +96,8 @@ ll-builder extract <layer_path> <workdir>
 | 结构验证问题 | `bin2linyaps.fix` | `fix_package_id.sh`、`validate_package_id.sh` 修复 |
 | YAML 格式/base/runtime 错误 | `bin2linyaps.fix` | 修复 linglong.yaml 格式、base/runtime 白名单 |
 | desktop/图标/权限问题 | `bin2linyaps.fix` | 修复 Icon 路径、图标目录、二进制权限 |
-| 缺失动态库（可作为 runtime-depends） | `bin2linyaps.fix` | 追加到 `buildext.apt.depends` 或 `runtime.depends` |
-| **缺失动态库（不可作为 runtime-depends）** | **`bin2linyaps.external-missing-deps-fetch`** | **`fetch_missing_deps.sh --project-dir=<dir> --build-tmp-dir=<tmp>`** |
+| 缺失动态库（可作为 runtime-depends） | `bin2linyaps.fix` | 追加到 `buildext.apt.depends` 或 `runtime.depends`（仅经 `apt-cache show` 核验的包名） |
+| **缺失动态库 / 外部库 deb URL 补充（不可作为 runtime-depends）** | **`bin2linyaps.external-missing-deps-fetch`** | **`fetch_missing_deps.sh --project-dir=<dir> [--build-tmp-dir=<tmp>] [--deb-url=<url>...]`；deb URL 只写 `missing_deps_urls.conf`** |
 | 修复后二次校验 | `bin2linyaps.validate-structure` + `bin2linyaps.compat-testing` | `validate_project_structure.sh --json` + `validate_linglong_yaml.py` |
 
 **external-missing-deps-fetch 调用**：
@@ -105,16 +106,18 @@ ll-builder extract <layer_path> <workdir>
 # 从 build_meta.json 获取 build_tmp_dir（若未显式传入）
 build_tmp_dir=$(jq -r '.build_tmp_dir // empty' "reports/<pkg>/build_meta.json")
 
-# 调用 fetch_missing_deps.sh
+# 调用 fetch_missing_deps.sh（有显式外部库 deb URL 时追加 --deb-url，可重复）
 "${skills_root}/bin2linyaps.external-missing-deps-fetch/scripts/fetch_missing_deps.sh" \
   --project-dir="<project_path>" \
-  --build-tmp-dir="${build_tmp_dir}"
+  [--build-tmp-dir="${build_tmp_dir}"] \
+  [--deb-url="<外部库 deb URL>"]...
 ```
 
 **约束**：
-- `fetch_missing_deps.sh` 只修改 `<project_path>/templates/linglong.yaml`（追加 `buildext.apt.depends`），**绝不修改 `build_tmp_dir`**
+- `fetch_missing_deps.sh` 只修改 `<project_path>/templates/linglong.yaml`（仅追加经 `apt-cache show` 核验的包名到 `buildext.apt.depends`），并生成/合并 `<project_path>/missing_deps_urls.conf`；**绝不修改 `build_tmp_dir`**
+- **禁止将 deb URL 写入被修复工程的 `linglong.yaml`**（含 `sources`、`buildext`、注释）；外部库 deb URL 唯一落盘位置为 `<project_path>/missing_deps_urls.conf`
 - 只执行一次（constraints 要求）
-- 遵循 constraints §5 依赖核验门禁：`apt-cache show` 核验不存在的包自动剔除
+- 遵循 constraints §5 依赖核验门禁：`apt-cache show` 核验不存在的包自动剔除（URL 仍保留到 conf）
 - `bin2linyaps.fix` 与 `bin2linyaps.external-missing-deps-fetch` 是并列关系，建议先 fix 后 fetch（fix 的 ruamel.yaml dump 可能重排格式，fetch 在已格式化文件上追加避免冲突）
 
 **修复后二次校验**：
@@ -159,7 +162,7 @@ fi
 
 ##### 4.1.2 构建执行
 
-记录开始时间，用于后续 `.layer` 文件检测：
+记录开始时间，用于后续产物文件检测（`ll_id` 取 `linglong.yaml` 的 `package.id`，`ll_version` 取 `${build_tmp_dir}/linglong.yaml` 或工程目录 `linglong.yaml` 的 `version:` 值，`linyaps_arch` 取构建参数）：
 
 ```bash
 start_time=$(date +%s)
@@ -195,8 +198,9 @@ for attempt in 1 2; do
 done
 
 if [[ $build_rc -eq 0 ]]; then
-  layer_file=$(find <output_dir> -maxdepth 1 -name "*_binary.layer" -type f -newermt "@$start_time" 2>/dev/null | head -1)
-  if [[ -n "$layer_file" ]]; then
+  uab_file=$(find <output_dir> -maxdepth 1 -name "${ll_id}_${ll_version}_${linyaps_arch}_main.uab" -type f -newermt "@$start_time" 2>/dev/null | head -1)
+  layer_file=$(find <output_dir> -maxdepth 1 -name "${ll_id}_${ll_version}_${linyaps_arch}_binary.layer" -type f -newermt "@$start_time" 2>/dev/null | head -1)
+  if [[ -n "$uab_file" || -n "$layer_file" ]]; then
     build_verify="passed"
   else
     build_verify="failed"
@@ -255,13 +259,17 @@ fi
 
 **binary 分支（`build_tool == "pak_linyaps"`）**：
 
-LLM 读取 `linglong.yaml` 的 `command` 字段构造运行命令，从 `pak_linyaps` 的 `output_dir` 运行 layer。
+LLM 读取 `linglong.yaml` 的 `command` 字段构造运行命令，从 `pak_linyaps` 的 `output_dir` 运行产物：
 
 ```bash
 if [[ "$build_verify" == "passed" ]]; then
-  # LLM 从 linglong.yaml 读取 command 字段，构造运行命令
-  # 从 pak_linyaps 的 output_dir 运行 *_binary.layer
-  timeout 30 <run_command>
+  # 优先运行 .uab 产物（chmod +x 后直接执行）；否则按 layer 的 ll-builder run 方式运行
+  if [[ -n "$uab_file" ]]; then
+    chmod +x "$uab_file"
+    timeout 30 "$uab_file"
+  else
+    timeout 30 <run_command>
+  fi
   run_rc=$?
 
   # 退出码 0 = 正常退出（通过）；124 = timeout 触发但进程可能仍在运行（视为通过）

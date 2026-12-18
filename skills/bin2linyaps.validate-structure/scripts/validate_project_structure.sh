@@ -280,6 +280,55 @@ check_executable() {
 	fi
 }
 
+# 解析 pak_linyaps.sh 引用的运行期脚本并校验存在且可执行（不受配置控制，始终执行）
+check_pak_referenced_scripts() {
+	local pak_file="${PROJECT_DIR}/pak_linyaps.sh"
+	if [ ! -f "$pak_file" ]; then
+		log_warning "未找到 pak_linyaps.sh，跳过引用脚本检查"
+		return 0
+	fi
+
+	local names
+	names=$(grep -oE '\$\{project_root\}/scripts/[A-Za-z0-9_.-]+' "$pak_file" 2>/dev/null |
+		sed 's|.*/||' | sort -u || true)
+
+	if [ -z "$names" ]; then
+		return 0
+	fi
+
+	log_info ""
+	log_info "检查 pak_linyaps.sh 引用的运行期脚本..."
+
+	local name script_path
+	while IFS= read -r name; do
+		[ -z "$name" ] && continue
+		script_path="${PROJECT_DIR}/scripts/${name}"
+		TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
+
+		if [ ! -f "$script_path" ]; then
+			log_error "pak_linyaps.sh 引用的脚本缺失: scripts/${name}"
+			FAILED_CHECKS=$((FAILED_CHECKS + 1))
+			echo "{\"check\": \"referenced_script\", \"pattern\": \"scripts/${name}\", \"status\": \"fail\", \"message\": \"文件不存在\"}"
+		elif [ ! -x "$script_path" ]; then
+			if [ "$AUTO_FIX" = true ]; then
+				chmod +x "$script_path"
+				log_fixed "已添加可执行权限: scripts/${name}"
+				FIXED_CHECKS=$((FIXED_CHECKS + 1))
+				PASSED_CHECKS=$((PASSED_CHECKS + 1))
+				echo "{\"check\": \"referenced_script\", \"pattern\": \"scripts/${name}\", \"status\": \"fixed\"}"
+			else
+				log_error "pak_linyaps.sh 引用的脚本缺少可执行权限: scripts/${name}"
+				FAILED_CHECKS=$((FAILED_CHECKS + 1))
+				echo "{\"check\": \"referenced_script\", \"pattern\": \"scripts/${name}\", \"status\": \"fail\", \"message\": \"缺少可执行权限\"}"
+			fi
+		else
+			log_success "引用脚本存在且可执行: scripts/${name}"
+			PASSED_CHECKS=$((PASSED_CHECKS + 1))
+			echo "{\"check\": \"referenced_script\", \"pattern\": \"scripts/${name}\", \"status\": \"pass\"}"
+		fi
+	done <<<"$names"
+}
+
 # JSON解析函数 - 优先使用jq，备选使用python3
 json_parse() {
 	local json_file="$1"
@@ -369,6 +418,9 @@ run_checks() {
 			check_executable "$exec_pattern"
 		done <<<"$exec_json"
 	fi
+
+	# 始终校验 pak_linyaps.sh 引用的运行期脚本
+	check_pak_referenced_scripts
 }
 
 # 输出JSON格式结果

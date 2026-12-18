@@ -3,7 +3,7 @@
 ## 概述
 
 本工具集用于将Debian软件包(.deb)批量转换为玲珑(Linglong)便捷打包脚本，实现自动化打包适配。
-\* 此文档是项目文档， 直接使用示例见`NewToHere.md`
+\* 此文档是项目文档， 直接使用示例见 `INTRODUCTION.md`
 
 ## 目录结构
 
@@ -14,12 +14,10 @@ common-data-verify/
 │   │   └── deb-linglong-packer.agent.md  # 主Agent
 │   └── skills/
 │       ├── bin2linyaps.deb.analyze/SKILL.md         # Deb包分析
-│       ├── bin2linyaps.deb.project-gen/SKILL.md # 工程生成
+│       ├── bin2linyaps.binary.transfer/SKILL.md     # 工程生成（deb/tar/AppImage 三类型）
 │       ├── bin2linyaps.deb.collect-resources/SKILL.md   # 资源收集
 │       ├── bin2linyaps.compat-testing/SKILL.md       # 兼容性测试
-│       ├── bin2linyaps.fix/SKILL.md         # 问题修复
-│       ├── bin2linyaps.tar.transfer/SKILL.md          # Tar包转换
-│       └── bin2linyaps.appimage.transfer/SKILL.md     # AppImage转换
+│       └── bin2linyaps.fix/SKILL.md         # 问题修复
 ├── config/
 │   └── packages.csv                      # 批量配置文件
 ├── deb_to_linglong.py                    # Deb解析工具
@@ -27,6 +25,7 @@ common-data-verify/
 ├── validate_linglong_yaml.py             # YAML格式验证
 └── demos/
 │   └── compat_checker.py                 # 兼容性检测
+├── for-multica/                          # Multica 平台整合
 │   ├── agent-config.json                 # 獨立全局配置
 │   └── agent.md                          # Agent 定義（含執行期合約）
 └── docs/
@@ -56,9 +55,16 @@ common-data-verify/
 /bin2linyaps.deb.analyze /path/to/package.deb
 ```
 
-#### 工程生成
+#### 工程生成与打包（deb / tar / AppImage 统一入口）
 ```
-/bin2linyaps.deb.project-gen com.example.app
+/bin2linyaps.binary.transfer /path/to/package.deb
+/bin2linyaps.binary.transfer /path/to/package.tar.gz
+/bin2linyaps.binary.transfer /path/to/application.AppImage
+```
+源包类型由路径后缀推断，也可用 `--src_type=deb|tar|appimage` 显式指定。直接构建：
+```
+bash CI_ll_<package_id>/pak_linyaps.sh --src_path=/path/to/package.deb \
+  --package_id=com.example.app --origin_version=1.0.0 --linyaps_arch=x86_64 --output_dir=./output
 ```
 
 #### 资源收集
@@ -76,21 +82,11 @@ common-data-verify/
 /bin2linyaps.fix CI_ll_com.example.app
 ```
 
-#### Tar包转换
-```
-/bin2linyaps.tar.transfer /path/to/package.tar.gz
-```
-
-#### AppImage转换
-```
-/bin2linyaps.appimage.transfer /path/to/application.AppImage
-```
-
 ## CSV配置格式
 
 ```csv
-package_name,deb_path,architecture,base,runtime,push
-com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0,true
+package_name,deb_path,architecture,base,runtime
+com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0
 ```
 
 | 列名 | 说明 | 示例 |
@@ -100,43 +96,37 @@ com.visualstudio.code,/path/to/code.deb,x86_64,org.deepin.base/23.1.0,org.deepin
 | architecture | 目标架构 | x86_64 或 aarch64 |
 | base | 基础运行时 | org.deepin.base/23.1.0 |
 | runtime | 应用运行时 | org.deepin.runtime.dtk/23.1.0 |
-| push | 是否自动推送 | true 或 false |
 
 ### 多架构支持
 
 同一包名可指定多行：
 
 ```csv
-package_name,deb_path,architecture,base,runtime,push
-com.visualstudio.code,/path/to/code_amd64.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0,true
-com.visualstudio.code,/path/to/code_arm64.deb,aarch64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0,true
+package_name,deb_path,architecture,base,runtime
+com.visualstudio.code,/path/to/code_amd64.deb,x86_64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0
+com.visualstudio.code,/path/to/code_arm64.deb,aarch64,org.deepin.base/23.1.0,org.deepin.runtime.dtk/23.1.0
 ```
 
-## AppImage转换
+## 源包类型与差异
 
-`bin2linyaps.appimage.transfer` 技能用于将 AppImage 应用程序转换为玲珑包格式。
+`bin2linyaps.binary.transfer` 单入口驱动 deb / tar / AppImage 三类型：
 
-### 功能特性
-- **AppImage 解压**：使用 `--appimage-extract` 安全解压 AppImage 文件
-- **元数据提取**：从 desktop 文件和文件名中智能提取应用信息
-- **Exec 命令解析**：准确提取 Exec 命令，支持多种 AppImage 变体
-- **Wrapper 机制**：保留 AppImage 原始目录结构，通过 wrapper 脚本执行
+| 维度 | deb | tar | appimage |
+|------|-----|-----|----------|
+| 解压 | `dpkg -x` | `tar -xf` | `extract_appimage.sh` |
+| 目录布局 | `binary/` 平铺 | `binary/` 平铺 | `binary/lib/${app_prefix}/` 保留原始结构 |
+| 入口解析 | desktop `Exec=` | desktop `Exec=` → `scan_executables.sh` | `resolve_binary_path.sh` → `AppRun` → `AppRun.wrapped` → desktop `Exec=` |
+| wrapper 名 | `${binary_name}.wrapper` | `${binary_name}.wrapper` | `${app_prefix}.wrapper` |
 
-### 使用示例
-
-#### 基本使用
-```
-/bin2linyaps.appimage.transfer /path/to/application.AppImage
-```
-
-#### 使用配置文件
+### 使用配置文件
 ```json
 {
   "main": {
     "appimage_file": "/path/to/application.AppImage",
     "app_name": "My Application",
     "package_id": "com.example.myapp",
-    "description": "A sample application converted from AppImage"
+    "description": "A sample application converted from AppImage",
+    "src_type": "appimage"
   },
   "optional": {
     "app_version": "1.0.0.0",
@@ -151,10 +141,11 @@ com.visualstudio.code,/path/to/code_arm64.deb,aarch64,org.deepin.base/23.1.0,org
 ```
 
 ### 详细文档
-- [使用指南](docs/bin2linyaps.appimage.transfer.README.md)
-- [设计文档](bin2linyaps.appimage.transfer.design.md)
-- [实现方案](skills/bin2linyaps.appimage.transfer/IMPLEMENTATION.md)
-- [实现流程](skills/bin2linyaps.appimage.transfer/IMPLEMENTATION_FLOW.md)
+- [技能定义](skills/bin2linyaps.binary.transfer/SKILL.md)
+- [技能说明](skills/bin2linyaps.binary.transfer/README.md)
+- [使用指南](docs/bin2linyaps.binary.transfer.README.md)
+- [合并实现方案](docs/plan/bin2linyaps-binary-transfer-merge-plan.md)
+
 
 ## 批量初始化
 
@@ -245,7 +236,7 @@ projects/
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 2. 工程生成 (bin2linyaps.deb.project-gen)                           │
+│ 2. 工程生成 (bin2linyaps.binary.transfer)                           │
 │    - 创建 CI_ll_<package_id> 目录                            │
 │    - 生成 linglong.yaml                                      │
 │    - 生成 pak_linyaps.sh                                     │
@@ -395,7 +386,7 @@ ls bins/
 2. **Wrapper 创建**：生成 wrapper 脚本处理原始目录结构
 3. **嵌套路径修复**：`validate_bin_nesting.sh` 修复 `binary/bin/bin/` 嵌套问题
 4. **非标准库软链修复**：`handle_special_paths.sh --phase=libfix` 为非标准目录及多架构子目录的 `.so` 创建软链（含 SONAME 补全）
-5. **玲珑构建**：`ll-builder build --skip-output-check` + `ll-builder export`
+5. **玲珑构建**：`ll-builder build` + `ll-builder export`（UAB）；layer 模式使用 `--export_type=layer` 导出 `--layer`
 
 ### handle_special_paths.sh（双模式综合脚本）
 
@@ -405,7 +396,7 @@ ls bins/
 
 > 注：原独立的 `fix_nonstd_lib_symlinks.sh` 逻辑已合并进本综合脚本的 `libfix` 阶段。
 
-**位置**：各 skill 的 `scripts/` 目录下各自维护一份（规范源位于 `scripts/`，由 `scripts/sync_scripts.sh` 同步）
+**位置**：唯一规范源为 `skills/bin2linyaps.binary.transfer/scripts/`；工程生成时由 `bin2linyaps.binary.transfer` Step 7（及 `scripts/batch_init.sh`）将 `scripts/*.sh` 全量复制到工程 `scripts/`，不再各自维护副本。`skills/bin2linyaps.external-missing-deps-fetch/scripts/download_missing_deps.sh` 由 `scripts/sync_scripts.sh` 从规范源同步。
 
 **用法**：
 ```bash
@@ -431,7 +422,7 @@ Icon=/usr/share/icons/app.png  →  Icon=app
 
 ### Q: 构建失败提示缺少依赖？
 
-A: 在 `linglong.yaml` 的 `buildext.apt.depends` 中添加缺失依赖。
+A: 调用 `bin2linyaps.external-missing-deps-fetch`：外部库/第三方库 deb 下载 URL 写入 `<project>/missing_deps_urls.conf`（可用 `--deb-url=<url>` 直接补充，可重复），包名经 `apt-cache show` 核验后写入 `templates/linglong.yaml` 的 `buildext.apt.depends`。**禁止把 deb URL 直接写入 `linglong.yaml`。**
 
 ### Q: 兼容性检测超时？
 
@@ -480,10 +471,10 @@ org.deepin.base/25.2.2	-	纯 base 应用（无 runtime）
 
 ```bash
 # 验证工程的 base/runtime 配置
-./skills/bin2linyaps.deb.project-gen/scripts/validate_base_runtime.sh CI_ll_com.example.app
+./skills/bin2linyaps.binary.transfer/scripts/validate_base_runtime.sh CI_ll_com.example.app
 
 # 自动修复模式
-./skills/bin2linyaps.deb.project-gen/scripts/validate_base_runtime.sh CI_ll_com.example.app --fix
+./skills/bin2linyaps.binary.transfer/scripts/validate_base_runtime.sh CI_ll_com.example.app --fix
 ```
 
 ## 相关文档
@@ -492,4 +483,4 @@ org.deepin.base/25.2.2	-	纯 base 应用（无 runtime）
 - [common-data-verify 工具说明](../docs/common-data-verify.README.md)
 - [validate_linglong_yaml 工具说明](../docs/validate_linglong_yaml.README.md)
 - [白名单配置文件](../skills/config/base_runtime_whitelist.conf)
-- [Base/Runtime 验证脚本](../skills/bin2linyaps.deb.project-gen/scripts/validate_base_runtime.sh)
+- [Base/Runtime 验证脚本](../skills/bin2linyaps.binary.transfer/scripts/validate_base_runtime.sh)
